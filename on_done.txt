@@ -1,0 +1,16 @@
+    def _on_done(self, total, stopped):
+        self.after(0, self._finish, total, stopped)
+
+    def _finish(self, total, stopped):
+        self.start_btn.config(state="normal", bg=C["brand"])
+        self.stop_btn.config(state="disabled", bg="#E5E7EB",
+                             fg="#9CA3AF", activebackground="#E5E7EB", text="⏹  Stop")
+        self._export_btn_sidebar.config(state="normal", bg="#312E81", fg="#A5B4FC")
+        self.progress_var.set(100)
+        word = "Stopped after" if stopped else "Complete —"
+        msg = f"{word} {total} pages  ·  {self.stat_errors + self.stat_warnings + self.stat_notices} issues found"
+        self.prog_label.config(text=msg)
+        self.status_var.set(f"  {msg}")
+        self._apply_search()
+
+    def _apply_search(self):

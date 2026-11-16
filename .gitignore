@@ -1,0 +1,32 @@
+﻿# Build output (rebuild with: pyinstaller "Boost It Junior.spec" --clean -y)
+build/
+dist/
+installer/Output/
+*.exe
+*.msi
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+pytest-cache-files-*/
+
+# Crawl data / databases / logs
+*.db
+*.duckdb
+*.duckdb.wal
+*.seospider
+*.log
+tests/*.duckdb
+
+# OS / editor
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/
+
+# Secrets
+.env
+*.pem

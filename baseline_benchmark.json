@@ -1,0 +1,701 @@
+{
+  "benchmark_version": "1.0",
+  "timestamp": "2026-09-11T12:14:16Z",
+  "environment": {
+    "platform": "win32",
+    "python_version": "3.14.7",
+    "threshold_ms": 50.0
+  },
+  "summary": {
+    "total_operations": 24,
+    "total_duration_ms": 3479.67,
+    "total_blocks_ge_50ms": 15,
+    "max_block_duration_ms": 127.71
+  },
+  "operations": [
+    {
+      "name": "tab_switch_All_Pages",
+      "duration_ms": 68.95,
+      "blocks_count": 1,
+      "max_block_ms": 64.45,
+      "blocks": [
+        {
+          "operation": "tab_switch_All_Pages",
+          "duration_ms": 64.45,
+          "start_timestamp": 4783.762,
+          "end_timestamp": 4783.8264,
+          "stack": [
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 758, in <module>\n    main()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 746, in main\n    exit_code, _ = run_benchmark(",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 619, in run_benchmark\n    results = runner.execute_all_benchmarks()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 378, in execute_all_benchmarks\n    self.run_op(f\"tab_switch_{tab.replace(' ', '_')}\", lambda t=tab: self.app._select_tab(t))",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 332, in run_op\n    op_func()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 378, in <lambda>\n    self.run_op(f\"tab_switch_{tab.replace(' ', '_')}\", lambda t=tab: self.app._select_tab(t))",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 854, in _select_tab\n    self._apply_search()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 1431, in _apply_search\n    tree.insert(\"\", \"end\", values=vals, tags=(tag,))",
+            "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\tkinter\\ttk.py\", line 1364, in insert\n    res = self.tk.call(self._w, \"insert\", parent, index, *opts)"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tab_switch_Internal_Links",
+      "duration_ms": 20.31,
+      "blocks_count": 0,
+      "max_block_ms": 0.0,
+      "blocks": []
+    },
+    {
+      "name": "tab_switch_Images",
+      "duration_ms": 81.21,
+      "blocks_count": 1,
+      "max_block_ms": 70.95,
+      "blocks": [
+        {
+          "operation": "tab_switch_Images",
+          "duration_ms": 70.95,
+          "start_timestamp": 4783.8829,
+          "end_timestamp": 4783.9538,
+          "stack": [
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 758, in <module>\n    main()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 746, in main\n    exit_code, _ = run_benchmark(",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 619, in run_benchmark\n    results = runner.execute_all_benchmarks()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 378, in execute_all_benchmarks\n    self.run_op(f\"tab_switch_{tab.replace(' ', '_')}\", lambda t=tab: self.app._select_tab(t))",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 332, in run_op\n    op_func()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 378, in <lambda>\n    self.run_op(f\"tab_switch_{tab.replace(' ', '_')}\", lambda t=tab: self.app._select_tab(t))",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 854, in _select_tab\n    self._apply_search()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 1431, in _apply_search\n    tree.insert(\"\", \"end\", values=vals, tags=(tag,))",
+            "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\tkinter\\ttk.py\", line 1364, in insert\n    res = self.tk.call(self._w, \"insert\", parent, index, *opts)"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tab_switch_Server_Logs",
+      "duration_ms": 68.7,
+      "blocks_count": 0,
+      "max_block_ms": 0.0,
+      "blocks": []
+    },
+    {
+      "name": "tab_switch_Duplicates",
+      "duration_ms": 19.12,
+      "blocks_count": 0,
+      "max_block_ms": 0.0,
+      "blocks": []
+    },
+    {
+      "name": "tab_switch_Issues_Dashboard",
+      "duration_ms": 16.21,
+      "blocks_count": 0,
+      "max_block_ms": 0.0,
+      "blocks": []
+    },
+    {
+      "name": "tab_switch_Errors",
+      "duration_ms": 167.88,
+      "blocks_count": 2,
+      "max_block_ms": 101.48,
+      "blocks": [
+        {
+          "operation": "tab_switch_Errors",
+          "duration_ms": 61.18,
+          "start_timestamp": 4784.132,
+          "end_timestamp": 4784.1932,
+          "stack": [
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 758, in <module>\n    main()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 746, in main\n    exit_code, _ = run_benchmark(",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 619, in run_benchmark\n    results = runner.execute_all_benchmarks()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 378, in execute_all_benchmarks\n    self.run_op(f\"tab_switch_{tab.replace(' ', '_')}\", lambda t=tab: self.app._select_tab(t))",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 332, in run_op\n    op_func()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 378, in <lambda>\n    self.run_op(f\"tab_switch_{tab.replace(' ', '_')}\", lambda t=tab: self.app._select_tab(t))",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 854, in _select_tab\n    self._apply_search()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 1417, in _apply_search\n    cur.execute(query, args)",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\database.py\", line 96, in execute\n    self._cur.execute(clean_query, params)"
+          ]
+        },
+        {
+          "operation": "tab_switch_Errors",
+          "duration_ms": 101.48,
+          "start_timestamp": 4784.1983,
+          "end_timestamp": 4784.2998,
+          "stack": [
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 758, in <module>\n    main()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 746, in main\n    exit_code, _ = run_benchmark(",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 619, in run_benchmark\n    results = runner.execute_all_benchmarks()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 378, in execute_all_benchmarks\n    self.run_op(f\"tab_switch_{tab.replace(' ', '_')}\", lambda t=tab: self.app._select_tab(t))",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 338, in run_op\n    self.app.update()",
+            "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\site-packages\\customtkinter\\windows\\ctk_tk.py\", line 157, in update\n    super().update()",
+            "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\tkinter\\__init__.py\", line 1493, in update\n    self.tk.call('update')",
+            "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\tkinter\\__init__.py\", line 2114, in __call__\n    return self.func(*args)",
+            "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\site-packages\\customtkinter\\windows\\widgets\\ctk_scrollbar.py\", line 295, in set\n    self._draw()",
+            "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\site-packages\\customtkinter\\windows\\widgets\\ctk_scrollbar.py\", line 168, in _draw\n    self._canvas.update_idletasks()",
+            "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\tkinter\\__init__.py\", line 1499, in update_idletasks\n    self.tk.call('update', 'idletasks')",
+            "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\tkinter\\__init__.py\", line 2114, in __call__\n    return self.func(*args)",
+            "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\site-packages\\customtkinter\\windows\\widgets\\ctk_scrollbar.py\", line 295, in set\n    self._draw()",
+            "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\site-packages\\customtkinter\\windows\\widgets\\ctk_scrollbar.py\", line 168, in _draw\n    self._canvas.update_idletasks()",
+            "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\tkinter\\__init__.py\", line 1499, in update_idletasks\n    self.tk.call('update', 'idletasks')"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tab_switch_Warnings",
+      "duration_ms": 24.04,
+      "blocks_count": 0,
+      "max_block_ms": 0.0,
+      "blocks": []
+    },
+    {
+      "name": "tab_switch_Notices",
+      "duration_ms": 22.54,
+      "blocks_count": 0,
+      "max_block_ms": 0.0,
+      "blocks": []
+    },
+    {
+      "name": "tab_switch_Links",
+      "duration_ms": 19.27,
+      "blocks_count": 0,
+      "max_block_ms": 0.0,
+      "blocks": []
+    },
+    {
+      "name": "tab_switch_Technical",
+      "duration_ms": 71.58,
+      "blocks_count": 1,
+      "max_block_ms": 64.46,
+      "blocks": [
+        {
+          "operation": "tab_switch_Technical",
+          "duration_ms": 64.46,
+          "start_timestamp": 4784.4288,
+          "end_timestamp": 4784.4933,
+          "stack": [
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 758, in <module>\n    main()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 746, in main\n    exit_code, _ = run_benchmark(",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 619, in run_benchmark\n    results = runner.execute_all_benchmarks()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 378, in execute_all_benchmarks\n    self.run_op(f\"tab_switch_{tab.replace(' ', '_')}\", lambda t=tab: self.app._select_tab(t))",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 332, in run_op\n    op_func()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 378, in <lambda>\n    self.run_op(f\"tab_switch_{tab.replace(' ', '_')}\", lambda t=tab: self.app._select_tab(t))",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 854, in _select_tab\n    self._apply_search()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 1431, in _apply_search\n    tree.insert(\"\", \"end\", values=vals, tags=(tag,))",
+            "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\tkinter\\ttk.py\", line 1364, in insert\n    res = self.tk.call(self._w, \"insert\", parent, index, *opts)"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "search_all_pages_keyword",
+      "duration_ms": 133.67,
+      "blocks_count": 1,
+      "max_block_ms": 127.71,
+      "blocks": [
+        {
+          "operation": "search_all_pages_keyword",
+          "duration_ms": 127.71,
+          "start_timestamp": 4784.5157,
+          "end_timestamp": 4784.6434,
+          "stack": [
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 758, in <module>\n    main()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 746, in main\n    exit_code, _ = run_benchmark(",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 619, in run_benchmark\n    results = runner.execute_all_benchmarks()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 388, in execute_all_benchmarks\n    self.run_op(\"search_all_pages_keyword\", _search_all_pages_keyword)",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 332, in run_op\n    op_func()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 383, in _search_all_pages_keyword\n    self.app._select_tab(\"All Pages\")",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 854, in _select_tab\n    self._apply_search()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 1431, in _apply_search\n    tree.insert(\"\", \"end\", values=vals, tags=(tag,))",
+            "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\tkinter\\ttk.py\", line 1366, in insert\n    return res"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "search_all_pages_status_column",
+      "duration_ms": 119.98,
+      "blocks_count": 1,
+      "max_block_ms": 115.28,
+      "blocks": [
+        {
+          "operation": "search_all_pages_status_column",
+          "duration_ms": 115.28,
+          "start_timestamp": 4784.665,
+          "end_timestamp": 4784.7803,
+          "stack": [
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 758, in <module>\n    main()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 746, in main\n    exit_code, _ = run_benchmark(",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 619, in run_benchmark\n    results = runner.execute_all_benchmarks()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 396, in execute_all_benchmarks\n    self.run_op(\"search_all_pages_status_column\", _search_all_pages_status_col)",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 332, in run_op\n    op_func()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 391, in _search_all_pages_status_col\n    self.app._select_tab(\"All Pages\")",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 854, in _select_tab\n    self._apply_search()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 1431, in _apply_search\n    tree.insert(\"\", \"end\", values=vals, tags=(tag,))",
+            "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\tkinter\\ttk.py\", line 1366, in insert\n    return res"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "search_images_tab",
+      "duration_ms": 79.8,
+      "blocks_count": 1,
+      "max_block_ms": 73.0,
+      "blocks": [
+        {
+          "operation": "search_images_tab",
+          "duration_ms": 73.0,
+          "start_timestamp": 4784.801,
+          "end_timestamp": 4784.874,
+          "stack": [
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 758, in <module>\n    main()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 746, in main\n    exit_code, _ = run_benchmark(",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 619, in run_benchmark\n    results = runner.execute_all_benchmarks()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 404, in execute_all_benchmarks\n    self.run_op(\"search_images_tab\", _search_images)",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 332, in run_op\n    op_func()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 402, in _search_images\n    self.app._apply_search()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 1431, in _apply_search\n    tree.insert(\"\", \"end\", values=vals, tags=(tag,))",
+            "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\tkinter\\ttk.py\", line 1366, in insert\n    return res"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "search_errors_tab",
+      "duration_ms": 22.65,
+      "blocks_count": 0,
+      "max_block_ms": 0.0,
+      "blocks": []
+    },
+    {
+      "name": "sort_all_pages_url",
+      "duration_ms": 125.99,
+      "blocks_count": 1,
+      "max_block_ms": 115.58,
+      "blocks": [
+        {
+          "operation": "sort_all_pages_url",
+          "duration_ms": 115.58,
+          "start_timestamp": 4784.935,
+          "end_timestamp": 4785.0506,
+          "stack": [
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 758, in <module>\n    main()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 746, in main\n    exit_code, _ = run_benchmark(",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 619, in run_benchmark\n    results = runner.execute_all_benchmarks()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 422, in execute_all_benchmarks\n    self.run_op(\"sort_all_pages_url\", _sort_all_pages_url)",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 332, in run_op\n    op_func()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 417, in _sort_all_pages_url\n    self.app._select_tab(\"All Pages\")",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 854, in _select_tab\n    self._apply_search()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 1431, in _apply_search\n    tree.insert(\"\", \"end\", values=vals, tags=(tag,))",
+            "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\tkinter\\ttk.py\", line 1366, in insert\n    return res"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "sort_all_pages_status_code",
+      "duration_ms": 120.85,
+      "blocks_count": 1,
+      "max_block_ms": 116.28,
+      "blocks": [
+        {
+          "operation": "sort_all_pages_status_code",
+          "duration_ms": 116.28,
+          "start_timestamp": 4785.0771,
+          "end_timestamp": 4785.1934,
+          "stack": [
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 758, in <module>\n    main()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 746, in main\n    exit_code, _ = run_benchmark(",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 619, in run_benchmark\n    results = runner.execute_all_benchmarks()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 430, in execute_all_benchmarks\n    self.run_op(\"sort_all_pages_status_code\", _sort_all_pages_status)",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 332, in run_op\n    op_func()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 425, in _sort_all_pages_status\n    self.app._select_tab(\"All Pages\")",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 854, in _select_tab\n    self._apply_search()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 1431, in _apply_search\n    tree.insert(\"\", \"end\", values=vals, tags=(tag,))",
+            "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\tkinter\\ttk.py\", line 1366, in insert\n    return res"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "sort_all_pages_word_count",
+      "duration_ms": 126.73,
+      "blocks_count": 1,
+      "max_block_ms": 117.89,
+      "blocks": [
+        {
+          "operation": "sort_all_pages_word_count",
+          "duration_ms": 117.89,
+          "start_timestamp": 4785.2135,
+          "end_timestamp": 4785.3314,
+          "stack": [
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 758, in <module>\n    main()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 746, in main\n    exit_code, _ = run_benchmark(",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 619, in run_benchmark\n    results = runner.execute_all_benchmarks()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 438, in execute_all_benchmarks\n    self.run_op(\"sort_all_pages_word_count\", _sort_all_pages_word_count)",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 332, in run_op\n    op_func()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 433, in _sort_all_pages_word_count\n    self.app._select_tab(\"All Pages\")",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 854, in _select_tab\n    self._apply_search()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 1431, in _apply_search\n    tree.insert(\"\", \"end\", values=vals, tags=(tag,))",
+            "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\tkinter\\ttk.py\", line 1366, in insert\n    return res"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "sort_images_size_bytes",
+      "duration_ms": 77.18,
+      "blocks_count": 1,
+      "max_block_ms": 71.28,
+      "blocks": [
+        {
+          "operation": "sort_images_size_bytes",
+          "duration_ms": 71.28,
+          "start_timestamp": 4785.3562,
+          "end_timestamp": 4785.4274,
+          "stack": [
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 758, in <module>\n    main()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 746, in main\n    exit_code, _ = run_benchmark(",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 619, in run_benchmark\n    results = runner.execute_all_benchmarks()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 446, in execute_all_benchmarks\n    self.run_op(\"sort_images_size_bytes\", _sort_images_size)",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 332, in run_op\n    op_func()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 444, in _sort_images_size\n    self.app._sort_tree(tree, \"size_bytes\")",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 1446, in _sort_tree\n    self._apply_search()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 1431, in _apply_search\n    tree.insert(\"\", \"end\", values=vals, tags=(tag,))",
+            "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\tkinter\\ttk.py\", line 1366, in insert\n    return res"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "sort_server_logs_status_code",
+      "duration_ms": 99.32,
+      "blocks_count": 1,
+      "max_block_ms": 94.11,
+      "blocks": [
+        {
+          "operation": "sort_server_logs_status_code",
+          "duration_ms": 94.11,
+          "start_timestamp": 4785.4488,
+          "end_timestamp": 4785.5429,
+          "stack": [
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 758, in <module>\n    main()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 746, in main\n    exit_code, _ = run_benchmark(",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 619, in run_benchmark\n    results = runner.execute_all_benchmarks()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 454, in execute_all_benchmarks\n    self.run_op(\"sort_server_logs_status_code\", _sort_server_logs_status)",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 332, in run_op\n    op_func()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 452, in _sort_server_logs_status\n    self.app._refresh_log_subview()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 2330, in _refresh_log_subview\n    query, args = self._build_log_subview_query(sub_name)",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 2252, in _build_log_subview_query\n    c.execute(\"SELECT count(*) FROM information_schema.tables WHERE table_name = 'pages'\")",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\database.py\", line 98, in execute\n    self._cur.execute(clean_query)"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "duplicates_panel_aggregation_and_render",
+      "duration_ms": 29.91,
+      "blocks_count": 0,
+      "max_block_ms": 0.0,
+      "blocks": []
+    },
+    {
+      "name": "badge_counts_refresh_synchronous",
+      "duration_ms": 66.4,
+      "blocks_count": 1,
+      "max_block_ms": 52.89,
+      "blocks": [
+        {
+          "operation": "badge_counts_refresh_synchronous",
+          "duration_ms": 52.89,
+          "start_timestamp": 4785.6093,
+          "end_timestamp": 4785.6622,
+          "stack": [
+            "(main thread blocked between heartbeat ticks)"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "crawl_finalization_finish_simulation",
+      "duration_ms": 108.07,
+      "blocks_count": 1,
+      "max_block_ms": 108.03,
+      "blocks": [
+        {
+          "operation": "crawl_finalization_finish_simulation",
+          "duration_ms": 108.03,
+          "start_timestamp": 4785.6912,
+          "end_timestamp": 4785.7992,
+          "stack": [
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 758, in <module>\n    main()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 746, in main\n    exit_code, _ = run_benchmark(",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 619, in run_benchmark\n    results = runner.execute_all_benchmarks()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 476, in execute_all_benchmarks\n    self.run_op(\"crawl_finalization_finish_simulation\", _simulate_crawl_finish)",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 332, in run_op\n    op_func()",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 474, in _simulate_crawl_finish\n    self.app._finish(total=1000, stopped=False)",
+            "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 1195, in _finish\n    self.db_engine._main_conn.execute(\"CHECKPOINT\")"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "database_flush_and_checkpoint",
+      "duration_ms": 0.42,
+      "blocks_count": 0,
+      "max_block_ms": 0.0,
+      "blocks": []
+    }
+  ],
+  "all_blocks": [
+    {
+      "operation": "tab_switch_All_Pages",
+      "duration_ms": 64.45,
+      "start_timestamp": 4783.762,
+      "end_timestamp": 4783.8264,
+      "stack": [
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 758, in <module>\n    main()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 746, in main\n    exit_code, _ = run_benchmark(",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 619, in run_benchmark\n    results = runner.execute_all_benchmarks()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 378, in execute_all_benchmarks\n    self.run_op(f\"tab_switch_{tab.replace(' ', '_')}\", lambda t=tab: self.app._select_tab(t))",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 332, in run_op\n    op_func()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 378, in <lambda>\n    self.run_op(f\"tab_switch_{tab.replace(' ', '_')}\", lambda t=tab: self.app._select_tab(t))",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 854, in _select_tab\n    self._apply_search()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 1431, in _apply_search\n    tree.insert(\"\", \"end\", values=vals, tags=(tag,))",
+        "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\tkinter\\ttk.py\", line 1364, in insert\n    res = self.tk.call(self._w, \"insert\", parent, index, *opts)"
+      ]
+    },
+    {
+      "operation": "tab_switch_Images",
+      "duration_ms": 70.95,
+      "start_timestamp": 4783.8829,
+      "end_timestamp": 4783.9538,
+      "stack": [
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 758, in <module>\n    main()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 746, in main\n    exit_code, _ = run_benchmark(",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 619, in run_benchmark\n    results = runner.execute_all_benchmarks()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 378, in execute_all_benchmarks\n    self.run_op(f\"tab_switch_{tab.replace(' ', '_')}\", lambda t=tab: self.app._select_tab(t))",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 332, in run_op\n    op_func()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 378, in <lambda>\n    self.run_op(f\"tab_switch_{tab.replace(' ', '_')}\", lambda t=tab: self.app._select_tab(t))",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 854, in _select_tab\n    self._apply_search()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 1431, in _apply_search\n    tree.insert(\"\", \"end\", values=vals, tags=(tag,))",
+        "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\tkinter\\ttk.py\", line 1364, in insert\n    res = self.tk.call(self._w, \"insert\", parent, index, *opts)"
+      ]
+    },
+    {
+      "operation": "tab_switch_Errors",
+      "duration_ms": 61.18,
+      "start_timestamp": 4784.132,
+      "end_timestamp": 4784.1932,
+      "stack": [
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 758, in <module>\n    main()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 746, in main\n    exit_code, _ = run_benchmark(",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 619, in run_benchmark\n    results = runner.execute_all_benchmarks()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 378, in execute_all_benchmarks\n    self.run_op(f\"tab_switch_{tab.replace(' ', '_')}\", lambda t=tab: self.app._select_tab(t))",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 332, in run_op\n    op_func()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 378, in <lambda>\n    self.run_op(f\"tab_switch_{tab.replace(' ', '_')}\", lambda t=tab: self.app._select_tab(t))",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 854, in _select_tab\n    self._apply_search()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 1417, in _apply_search\n    cur.execute(query, args)",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\database.py\", line 96, in execute\n    self._cur.execute(clean_query, params)"
+      ]
+    },
+    {
+      "operation": "tab_switch_Errors",
+      "duration_ms": 101.48,
+      "start_timestamp": 4784.1983,
+      "end_timestamp": 4784.2998,
+      "stack": [
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 758, in <module>\n    main()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 746, in main\n    exit_code, _ = run_benchmark(",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 619, in run_benchmark\n    results = runner.execute_all_benchmarks()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 378, in execute_all_benchmarks\n    self.run_op(f\"tab_switch_{tab.replace(' ', '_')}\", lambda t=tab: self.app._select_tab(t))",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 338, in run_op\n    self.app.update()",
+        "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\site-packages\\customtkinter\\windows\\ctk_tk.py\", line 157, in update\n    super().update()",
+        "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\tkinter\\__init__.py\", line 1493, in update\n    self.tk.call('update')",
+        "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\tkinter\\__init__.py\", line 2114, in __call__\n    return self.func(*args)",
+        "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\site-packages\\customtkinter\\windows\\widgets\\ctk_scrollbar.py\", line 295, in set\n    self._draw()",
+        "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\site-packages\\customtkinter\\windows\\widgets\\ctk_scrollbar.py\", line 168, in _draw\n    self._canvas.update_idletasks()",
+        "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\tkinter\\__init__.py\", line 1499, in update_idletasks\n    self.tk.call('update', 'idletasks')",
+        "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\tkinter\\__init__.py\", line 2114, in __call__\n    return self.func(*args)",
+        "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\site-packages\\customtkinter\\windows\\widgets\\ctk_scrollbar.py\", line 295, in set\n    self._draw()",
+        "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\site-packages\\customtkinter\\windows\\widgets\\ctk_scrollbar.py\", line 168, in _draw\n    self._canvas.update_idletasks()",
+        "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\tkinter\\__init__.py\", line 1499, in update_idletasks\n    self.tk.call('update', 'idletasks')"
+      ]
+    },
+    {
+      "operation": "tab_switch_Technical",
+      "duration_ms": 64.46,
+      "start_timestamp": 4784.4288,
+      "end_timestamp": 4784.4933,
+      "stack": [
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 758, in <module>\n    main()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 746, in main\n    exit_code, _ = run_benchmark(",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 619, in run_benchmark\n    results = runner.execute_all_benchmarks()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 378, in execute_all_benchmarks\n    self.run_op(f\"tab_switch_{tab.replace(' ', '_')}\", lambda t=tab: self.app._select_tab(t))",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 332, in run_op\n    op_func()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 378, in <lambda>\n    self.run_op(f\"tab_switch_{tab.replace(' ', '_')}\", lambda t=tab: self.app._select_tab(t))",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 854, in _select_tab\n    self._apply_search()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 1431, in _apply_search\n    tree.insert(\"\", \"end\", values=vals, tags=(tag,))",
+        "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\tkinter\\ttk.py\", line 1364, in insert\n    res = self.tk.call(self._w, \"insert\", parent, index, *opts)"
+      ]
+    },
+    {
+      "operation": "search_all_pages_keyword",
+      "duration_ms": 127.71,
+      "start_timestamp": 4784.5157,
+      "end_timestamp": 4784.6434,
+      "stack": [
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 758, in <module>\n    main()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 746, in main\n    exit_code, _ = run_benchmark(",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 619, in run_benchmark\n    results = runner.execute_all_benchmarks()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 388, in execute_all_benchmarks\n    self.run_op(\"search_all_pages_keyword\", _search_all_pages_keyword)",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 332, in run_op\n    op_func()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 383, in _search_all_pages_keyword\n    self.app._select_tab(\"All Pages\")",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 854, in _select_tab\n    self._apply_search()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 1431, in _apply_search\n    tree.insert(\"\", \"end\", values=vals, tags=(tag,))",
+        "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\tkinter\\ttk.py\", line 1366, in insert\n    return res"
+      ]
+    },
+    {
+      "operation": "search_all_pages_status_column",
+      "duration_ms": 115.28,
+      "start_timestamp": 4784.665,
+      "end_timestamp": 4784.7803,
+      "stack": [
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 758, in <module>\n    main()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 746, in main\n    exit_code, _ = run_benchmark(",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 619, in run_benchmark\n    results = runner.execute_all_benchmarks()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 396, in execute_all_benchmarks\n    self.run_op(\"search_all_pages_status_column\", _search_all_pages_status_col)",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 332, in run_op\n    op_func()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 391, in _search_all_pages_status_col\n    self.app._select_tab(\"All Pages\")",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 854, in _select_tab\n    self._apply_search()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 1431, in _apply_search\n    tree.insert(\"\", \"end\", values=vals, tags=(tag,))",
+        "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\tkinter\\ttk.py\", line 1366, in insert\n    return res"
+      ]
+    },
+    {
+      "operation": "search_images_tab",
+      "duration_ms": 73.0,
+      "start_timestamp": 4784.801,
+      "end_timestamp": 4784.874,
+      "stack": [
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 758, in <module>\n    main()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 746, in main\n    exit_code, _ = run_benchmark(",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 619, in run_benchmark\n    results = runner.execute_all_benchmarks()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 404, in execute_all_benchmarks\n    self.run_op(\"search_images_tab\", _search_images)",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 332, in run_op\n    op_func()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 402, in _search_images\n    self.app._apply_search()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 1431, in _apply_search\n    tree.insert(\"\", \"end\", values=vals, tags=(tag,))",
+        "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\tkinter\\ttk.py\", line 1366, in insert\n    return res"
+      ]
+    },
+    {
+      "operation": "sort_all_pages_url",
+      "duration_ms": 115.58,
+      "start_timestamp": 4784.935,
+      "end_timestamp": 4785.0506,
+      "stack": [
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 758, in <module>\n    main()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 746, in main\n    exit_code, _ = run_benchmark(",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 619, in run_benchmark\n    results = runner.execute_all_benchmarks()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 422, in execute_all_benchmarks\n    self.run_op(\"sort_all_pages_url\", _sort_all_pages_url)",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 332, in run_op\n    op_func()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 417, in _sort_all_pages_url\n    self.app._select_tab(\"All Pages\")",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 854, in _select_tab\n    self._apply_search()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 1431, in _apply_search\n    tree.insert(\"\", \"end\", values=vals, tags=(tag,))",
+        "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\tkinter\\ttk.py\", line 1366, in insert\n    return res"
+      ]
+    },
+    {
+      "operation": "sort_all_pages_status_code",
+      "duration_ms": 116.28,
+      "start_timestamp": 4785.0771,
+      "end_timestamp": 4785.1934,
+      "stack": [
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 758, in <module>\n    main()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 746, in main\n    exit_code, _ = run_benchmark(",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 619, in run_benchmark\n    results = runner.execute_all_benchmarks()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 430, in execute_all_benchmarks\n    self.run_op(\"sort_all_pages_status_code\", _sort_all_pages_status)",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 332, in run_op\n    op_func()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 425, in _sort_all_pages_status\n    self.app._select_tab(\"All Pages\")",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 854, in _select_tab\n    self._apply_search()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 1431, in _apply_search\n    tree.insert(\"\", \"end\", values=vals, tags=(tag,))",
+        "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\tkinter\\ttk.py\", line 1366, in insert\n    return res"
+      ]
+    },
+    {
+      "operation": "sort_all_pages_word_count",
+      "duration_ms": 117.89,
+      "start_timestamp": 4785.2135,
+      "end_timestamp": 4785.3314,
+      "stack": [
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 758, in <module>\n    main()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 746, in main\n    exit_code, _ = run_benchmark(",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 619, in run_benchmark\n    results = runner.execute_all_benchmarks()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 438, in execute_all_benchmarks\n    self.run_op(\"sort_all_pages_word_count\", _sort_all_pages_word_count)",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 332, in run_op\n    op_func()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 433, in _sort_all_pages_word_count\n    self.app._select_tab(\"All Pages\")",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 854, in _select_tab\n    self._apply_search()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 1431, in _apply_search\n    tree.insert(\"\", \"end\", values=vals, tags=(tag,))",
+        "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\tkinter\\ttk.py\", line 1366, in insert\n    return res"
+      ]
+    },
+    {
+      "operation": "sort_images_size_bytes",
+      "duration_ms": 71.28,
+      "start_timestamp": 4785.3562,
+      "end_timestamp": 4785.4274,
+      "stack": [
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 758, in <module>\n    main()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 746, in main\n    exit_code, _ = run_benchmark(",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 619, in run_benchmark\n    results = runner.execute_all_benchmarks()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 446, in execute_all_benchmarks\n    self.run_op(\"sort_images_size_bytes\", _sort_images_size)",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 332, in run_op\n    op_func()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 444, in _sort_images_size\n    self.app._sort_tree(tree, \"size_bytes\")",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 1446, in _sort_tree\n    self._apply_search()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 1431, in _apply_search\n    tree.insert(\"\", \"end\", values=vals, tags=(tag,))",
+        "  File \"C:\\Users\\Administrator\\AppData\\Local\\Programs\\Python\\Python314\\Lib\\tkinter\\ttk.py\", line 1366, in insert\n    return res"
+      ]
+    },
+    {
+      "operation": "sort_server_logs_status_code",
+      "duration_ms": 94.11,
+      "start_timestamp": 4785.4488,
+      "end_timestamp": 4785.5429,
+      "stack": [
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 758, in <module>\n    main()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 746, in main\n    exit_code, _ = run_benchmark(",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 619, in run_benchmark\n    results = runner.execute_all_benchmarks()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 454, in execute_all_benchmarks\n    self.run_op(\"sort_server_logs_status_code\", _sort_server_logs_status)",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 332, in run_op\n    op_func()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 452, in _sort_server_logs_status\n    self.app._refresh_log_subview()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 2330, in _refresh_log_subview\n    query, args = self._build_log_subview_query(sub_name)",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 2252, in _build_log_subview_query\n    c.execute(\"SELECT count(*) FROM information_schema.tables WHERE table_name = 'pages'\")",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\database.py\", line 98, in execute\n    self._cur.execute(clean_query)"
+      ]
+    },
+    {
+      "operation": "badge_counts_refresh_synchronous",
+      "duration_ms": 52.89,
+      "start_timestamp": 4785.6093,
+      "end_timestamp": 4785.6622,
+      "stack": [
+        "(main thread blocked between heartbeat ticks)"
+      ]
+    },
+    {
+      "operation": "crawl_finalization_finish_simulation",
+      "duration_ms": 108.03,
+      "start_timestamp": 4785.6912,
+      "end_timestamp": 4785.7992,
+      "stack": [
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 758, in <module>\n    main()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 746, in main\n    exit_code, _ = run_benchmark(",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 619, in run_benchmark\n    results = runner.execute_all_benchmarks()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 476, in execute_all_benchmarks\n    self.run_op(\"crawl_finalization_finish_simulation\", _simulate_crawl_finish)",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 332, in run_op\n    op_func()",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\benchmark_ui_performance.py\", line 474, in _simulate_crawl_finish\n    self.app._finish(total=1000, stopped=False)",
+        "  File \"C:\\Users\\Administrator\\Desktop\\MetaTitleExtension-20260305T132754Z-1-001\\boost-it-local-py\\main.py\", line 1195, in _finish\n    self.db_engine._main_conn.execute(\"CHECKPOINT\")"
+      ]
+    }
+  ]
+}

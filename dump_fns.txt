@@ -1,0 +1,34 @@
+    def _pill_btn(self, parent, text, bg, fg, abg, cmd):
+        b = tk.Button(parent, text=text, font=("Segoe UI", 9, "bold"),
+                      bg=bg, fg=fg, activebackground=abg, activeforeground="#FFFFFF",
+                      relief="flat", bd=0, padx=14, pady=5, cursor="hand2", command=cmd)
+        b.bind("<Enter>", lambda e: b.config(bg=abg))
+        b.bind("<Leave>", lambda e: b.config(bg=bg) if b["state"]=="normal" else None)
+        return b
+
+    def _make_sidebar_btn(self, parent, icon, label):
+        frame = tk.Frame(parent, bg=C["sidebar"], cursor="hand2")
+        frame.pack(fill="x", padx=8, pady=2)
+        icon_lbl = tk.Label(frame, text=icon, font=("Segoe UI", 13),
+                            bg=C["sidebar"], fg="#94A3B8", width=2)
+        icon_lbl.pack(side="left", padx=(8, 4), pady=8)
+        name_lbl = tk.Label(frame, text=label, font=("Segoe UI", 10),
+                            bg=C["sidebar"], fg="#CBD5E1", anchor="w")
+        name_lbl.pack(side="left", fill="x", expand=True)
+        badge_var = tk.StringVar(value="")
+        self._badge_vars[label] = badge_var
+        badge_lbl = tk.Label(frame, textvariable=badge_var,
+                             font=("Segoe UI", 8, "bold"),
+                             bg="#312E81", fg="#A5B4FC", padx=5, pady=1)
+        badge_lbl.pack(side="right", padx=(0, 8))
+        self._sidebar_btns[label] = (frame, icon_lbl, name_lbl)
+        for w in (frame, icon_lbl, name_lbl):
+            w.bind("<Button-1>", lambda e, l=label: self._select_tab(l))
+        frame.bind("<Enter>",
+            lambda e, f=frame, i=icon_lbl, n=name_lbl: [
+                w.config(bg=C["sidebar2"]) for w in (f, i, n)])
+        frame.bind("<Leave>",
+            lambda e, l=label, f=frame, i=icon_lbl, n=name_lbl:
+                self._sb_restore(l, f, i, n))
+
+    def _sb_restore(self, label, frame, icon_lbl, name_lbl):
