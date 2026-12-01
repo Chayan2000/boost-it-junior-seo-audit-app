@@ -1,0 +1,146 @@
+# Builds the Windows installer (Boost-It-Junior-Setup-<version>.exe) on a GitHub-hosted
+# Windows machine, so a release can be downloaded without building it locally.
+#
+#   * Pull requests that touch the build files: build + smoke test only (a check on the PR).
+#   * Run manually (Actions tab > "Build Windows installer" > Run workflow): build, and the
+#     installer is attached to the run as an artifact.
+#   * Publishing a GitHub Release (tag vX.Y.Z): build, then attach the installer to that
+#     Release. The tag must match __version__ in boost_it/__init__.py.
+name: Build Windows installer
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/build-windows-installer.yml"
+      - "Boost It Junior.spec"
+      - "installer/**"
+      - "requirements.txt"
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check version numbers agree
+        id: version
+        shell: pwsh
+        run: |
+          $py  = (Select-String -Path boost_it/__init__.py -Pattern '__version__ = "([^"]+)"').Matches[0].Groups[1].Value
+          $iss = (Select-String -Path installer/BoostItJunior.iss -Pattern '#define MyAppVersion "([^"]+)"').Matches[0].Groups[1].Value
+          if ($py -ne $iss) {
+            Write-Output "::error title=Version mismatch::boost_it/__init__.py says $py but installer/BoostItJunior.iss says $iss"
+            exit 1
+          }
+          if ("${{ github.event_name }}" -eq "release" -and "${{ github.ref_name }}" -ne "v$py") {
+            Write-Output "::error title=Tag mismatch::Release tag ${{ github.ref_name }} does not match app version v$py"
+            exit 1
+          }
+          "version=$py" >> $env:GITHUB_OUTPUT
+          Write-Output "Building version $py"
+
+      - name: Install dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pyinstaller pytest *> pip.log
+          if ($LASTEXITCODE -ne 0) {
+            $tail = (Get-Content pip.log -Tail 30) -join '%0A'
+            Write-Output "::error title=pip install failed::$tail"
+            exit 1
+          }
+
+      - name: Build the app (PyInstaller)
+        shell: pwsh
+        run: |
+          python -m PyInstaller "Boost It Junior.spec" --clean -y *> pyinstaller.log
+          if ($LASTEXITCODE -ne 0) {
+            $tail = (Get-Content pyinstaller.log -Tail 40) -join '%0A'
+            Write-Output "::error title=PyInstaller failed::$tail"
+            exit 1
+          }
+          Get-ChildItem "dist\Boost It Junior\Boost It Junior.exe" | Format-List Name, Length
+
+      - name: Smoke test (the built app starts and stays up)
+        shell: pwsh
+        run: |
+          python -m pytest tests/test_executable_smoke.py -q -p no:cacheprovider -rs *> smoke.log
+          $code = $LASTEXITCODE
+          Get-Content smoke.log
+          if ($code -ne 0 -or (Select-String -Path smoke.log -Pattern 'skipped' -Quiet)) {
+            $tail = (Get-Content smoke.log -Tail 30) -join '%0A'
+            Write-Output "::error title=Smoke test failed::$tail"
+            exit 1
+          }
+
+      - name: Build the installer (Inno Setup)
+        shell: pwsh
+        run: |
+          $candidates = @(
+            "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+            "$env:ProgramFiles\Inno Setup 6\ISCC.exe",
+            "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
+          )
+          $iscc = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) {
+            choco install innosetup -y --no-progress | Out-Null
+            $iscc = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          }
+          if (-not $iscc) {
+            Write-Output "::error title=Inno Setup not found::ISCC.exe was not found and could not be installed"
+            exit 1
+          }
+          & $iscc installer\BoostItJunior.iss *> iscc.log
+          if ($LASTEXITCODE -ne 0) {
+            $tail = (Get-Content iscc.log -Tail 30) -join '%0A'
+            Write-Output "::error title=Inno Setup failed::$tail"
+            exit 1
+          }
+          $out = "installer\Output\Boost-It-Junior-Setup-${{ steps.version.outputs.version }}.exe"
+          Move-Item installer\Output\Boost-It-Junior-Setup.exe $out
+          $size = (Get-Item $out).Length
+          if ($size -lt 10MB) {
+            Write-Output "::error title=Installer too small::$out is only $size bytes"
+            exit 1
+          }
+          Write-Output "Built $out ($([math]::Round($size / 1MB, 1)) MB)"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Boost-It-Junior-Setup-${{ steps.version.outputs.version }}
+          path: installer/Output/Boost-It-Junior-Setup-${{ steps.version.outputs.version }}.exe
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    # Only when a Release is published: attach the installer to it.
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Boost-It-Junior-Setup-${{ needs.build.outputs.version }}
+
+      - name: Attach installer to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "${{ github.ref_name }}" \
+            "Boost-It-Junior-Setup-${{ needs.build.outputs.version }}.exe" \
+            --repo "${{ github.repository }}" --clobber
