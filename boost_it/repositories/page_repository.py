@@ -1,3 +1,4 @@
+import re
 import sqlite3
 
 class PageRepository:
@@ -191,6 +192,36 @@ class PageRepository:
         except Exception as e:
             print("PageRepository.get_status_code_summary ERROR:", e)
             return {"ok": 0, "redir": 0, "err": 0}
+
+    _NO_ALT_RE = re.compile(r"\[Warning\] (\d+) image\(s\) missing alt text")
+
+    def get_broken_and_no_alt_counts(self) -> dict:
+        """The Broken and No Alt Text stat cards, computed from the stored crawl.
+
+        During a live crawl these two cards are counted from per-page UI events.
+        A loaded audit has no such events, so the cards stayed at 0 (or kept the
+        previous crawl's numbers). Both are recomputed here with the same rules:
+          broken: pages with a 4xx/5xx status or no response (status 0)
+          no_alt: images without alt text, summed from each page's
+                  "[Warning] N image(s) missing alt text" issue, which is the same
+                  per-page count the live crawl adds up (it includes images with no
+                  resolvable src, which image_assets does not store).
+        """
+        counts = {"broken": 0, "no_alt": 0}
+        try:
+            conn = self.db.get_connection()
+            cur = conn.cursor()
+            cur.execute("SELECT COUNT(*) FROM pages WHERE status_code >= 400 OR status_code = 0")
+            row = cur.fetchone()
+            counts["broken"] = int(row[0] or 0) if row else 0
+            cur.execute("SELECT issues FROM pages WHERE issues LIKE '%missing alt text%'")
+            for (issues,) in cur.fetchall():
+                m = self._NO_ALT_RE.search(issues or "")
+                if m:
+                    counts["no_alt"] += int(m.group(1))
+        except Exception as e:
+            print("PageRepository.get_broken_and_no_alt_counts ERROR:", e)
+        return counts
 
     def site_was_unreachable(self) -> bool:
         """True when the crawl stored pages but not one of them got an HTTP response.

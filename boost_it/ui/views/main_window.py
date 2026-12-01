@@ -2158,6 +2158,8 @@ class App(ctk.CTk):
                 try:
                     counts = self.db_engine.get_badge_counts()
                     if counts:
+                        from boost_it.repositories.page_repository import PageRepository
+                        card_counts = PageRepository(self.db_engine).get_broken_and_no_alt_counts()
                         applied = [False]
                         def _apply_counts(counts=counts):
                             if applied[0]: return
@@ -2180,6 +2182,8 @@ class App(ctk.CTk):
                             if "Notices" in counts:
                                 self._stat_vars["notices"].set(str(counts["Notices"]))
                                 self.stat_notices = counts["Notices"]
+                            # Broken / No Alt Text: also right after loading a saved audit
+                            self._apply_card_counts(card_counts)
                             # Update dynamic status-code bar (UX-FLAW-02)
                             if hasattr(self, "_status_counts_var") and self.db_engine:
                                 from boost_it.repositories.page_repository import PageRepository
@@ -2204,6 +2208,7 @@ class App(ctk.CTk):
                 return
 
             counts = {}
+            card_counts = repo.get_broken_and_no_alt_counts()
             for icon, tab in SIDEBAR_ITEMS:
                 if tab == "Issues Dashboard":
                     try:
@@ -2259,6 +2264,8 @@ class App(ctk.CTk):
                 if "Notices" in counts:
                     self._stat_vars["notices"].set(str(counts["Notices"]))
                     self.stat_notices = counts["Notices"]
+                # Broken / No Alt Text: also right after loading a saved audit
+                self._apply_card_counts(card_counts)
 
                 # Update dynamic status-code bar (UX-FLAW-02)
                 if hasattr(self, "_status_counts_var") and self.db_engine:
@@ -2283,6 +2290,19 @@ class App(ctk.CTk):
                     conn.close()
                 except Exception:
                     pass
+
+    def _apply_card_counts(self, card_counts):
+        """Set the Broken and No Alt Text cards from stored-crawl counts.
+
+        Live crawls fill these from per-page events; a loaded audit has none, so
+        without this the cards stayed at 0 or showed the previous crawl's numbers.
+        """
+        if not card_counts:
+            return
+        self.stat_broken = int(card_counts.get("broken", 0))
+        self.stat_no_alt = int(card_counts.get("no_alt", 0))
+        self._stat_vars["broken"].set(str(self.stat_broken))
+        self._stat_vars["no_alt"].set(str(self.stat_no_alt))
 
     def _set_badge(self, tab, count):
         if tab in self._badge_vars:

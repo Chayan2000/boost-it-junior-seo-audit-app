@@ -29,6 +29,7 @@ The current version is set in `boost_it/__init__.py` (`__version__`). Keep `MyAp
 - A Quick Scan that failed to start (e.g. empty address) left Pages = 50 and Depth = 2 in the boxes for the next full scan. The user's limits are now restored.
 - The empty screen said Quick Scan "audits just the page you entered"; it checks up to 50 pages, 2 clicks deep. Corrected.
 - The Compare Environments table used the default white table style; it now matches the other tables.
+- **Broken and No Alt Text cards were stale after loading a saved audit.** Only a live crawl filled them in, from per-page events, so a loaded audit showed 0, or the previous crawl's numbers. They are now recomputed from the stored crawl whenever the other cards refresh, with the same rules as a live crawl (`PageRepository.get_broken_and_no_alt_counts()`).
 
 ---
 

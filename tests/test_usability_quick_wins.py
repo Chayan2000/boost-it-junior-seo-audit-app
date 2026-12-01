@@ -153,3 +153,36 @@ class TestVersionLabel(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestStatCardsFromStoredCrawl(_AppWithDb):
+    """Broken / No Alt Text must come from the stored crawl, not only from live events."""
+
+    def _seed(self):
+        rows = [
+            ("https://example.com/", 200, "[Warning] 3 image(s) missing alt text; [Notice] Low word count"),
+            ("https://example.com/a", 200, "[Warning] 2 image(s) missing alt text"),
+            ("https://example.com/b", 404, "[Error] HTTP 404"),
+            ("https://example.com/c", 0, "[Error] Connection failed"),
+            ("https://example.com/d", 200, ""),
+        ]
+        for url, code, issues in rows:
+            self.db.save_page({"url": url, "status_code": code, "title": url,
+                               "issue_count": issues.count("["), "issues": issues})
+        self.db.stop_and_flush()
+
+    def test_repository_counts(self):
+        self._seed()
+        self.assertEqual(PageRepository(self.db).get_broken_and_no_alt_counts(),
+                         {"broken": 2, "no_alt": 5})
+
+    def test_badge_refresh_replaces_stale_card_values(self):
+        self._seed()
+        # Numbers left over from an earlier live crawl (or 0 after a fresh load)
+        self.app.stat_broken, self.app.stat_no_alt = 99, 99
+        self.app._stat_vars["broken"].set("99")
+        self.app._stat_vars["no_alt"].set("99")
+        self.app._refresh_all_badges_worker()   # main thread: applies immediately
+        self.assertEqual(self.app._stat_vars["broken"].get(), "2")
+        self.assertEqual(self.app._stat_vars["no_alt"].get(), "5")
+        self.assertEqual((self.app.stat_broken, self.app.stat_no_alt), (2, 5))
