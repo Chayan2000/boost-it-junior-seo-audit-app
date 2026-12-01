@@ -88,6 +88,15 @@ Start / Quick Scan buttons are replaced by Pause / Stop.
 Sidebar sections other than Overview can be collapsed; the app remembers which
 ones you leave open (`sidebar_open_sections` in `settings.json`).
 
+## Help and text size
+
+Hover over any crawl-bar control, stat card, sidebar view or table heading for a
+short explanation; hover over the Site Score for how it is calculated. The text
+lives in `boost_it/ui/help_text.py`.
+
+All font sizes go through `boost_it/ui/fonts.py`. To make every bit of text one
+point bigger, set `TEXT_BOOST = 1` there.
+
 ## SEO Rules Checked Per Page
 
 - **Title**: missing, too short (<30), too long (>60), multiple title tags

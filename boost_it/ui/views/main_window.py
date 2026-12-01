@@ -18,6 +18,9 @@ def resource_path(relative_path):
 import customtkinter as ctk
 from boost_it import __version__
 from boost_it.ui.components.settings_dialog import SettingsDialog, load_settings, save_settings
+from boost_it.ui.components.tooltip import Tooltip, HeadingTooltip
+from boost_it.ui.fonts import fs, cfs
+from boost_it.ui.help_text import TOOLBAR_HELP, STAT_HELP, NAV_HELP, COLUMN_HELP, SCORE_HELP_INTRO
 from boost_it.controllers.dashboard_controller import DashboardController
 from boost_it.repositories.log_repository import LogRepository
 
@@ -380,12 +383,15 @@ class App(ctk.CTk):
     def _apply_style(self):
         s = ttk.Style()
         s.theme_use("default")
+        # Table text one step above body text; row height follows the font size.
+        s.configure("Treeview", font=("Segoe UI", fs(11)), rowheight=fs(11) * 3)
+        s.configure("Treeview.Heading", font=("Segoe UI", fs(10), "bold"))
         s.configure("T.Treeview",
-            font=("Segoe UI", 10), rowheight=30,
+            font=("Segoe UI", fs(11)), rowheight=fs(11) * 3,
             fieldbackground=C["card"], background=C["card"],
             foreground=C["text"], borderwidth=0, relief="flat")
         s.configure("T.Treeview.Heading",
-            font=("Segoe UI", 10, "bold"),
+            font=("Segoe UI", fs(10), "bold"),
             background="#0C0C0F", foreground="#A1A1AA",
             relief="flat", borderwidth=0, padding=(8, 8))
         s.map("T.Treeview",
@@ -413,19 +419,20 @@ class App(ctk.CTk):
             self._icon_img = ImageTk.PhotoImage(img)
             self.iconphoto(True, self._icon_img)
         except Exception:
-            tk.Label(logo_f, text="*", font=("Segoe UI", 22),
+            tk.Label(logo_f, text="*", font=("Segoe UI", fs(22)),
                      bg=C["sidebar"], fg=C["brand"]).pack(side="left")
 
-        tk.Label(logo_f, text="Boost It Junior", font=("Segoe UI", 12, "bold"),
+        tk.Label(logo_f, text="Boost It Junior", font=("Segoe UI", fs(12), "bold"),
                  bg=C["sidebar"], fg="#FFFFFF").pack(side="left", padx=(6, 0))
-        _ver_lbl = tk.Label(logo_f, text=f"v{__version__}", font=("Segoe UI", 8, "bold"),
+        _ver_lbl = tk.Label(logo_f, text=f"v{__version__}", font=("Segoe UI", fs(8, small=True), "bold"),
                             bg="#24242A", fg="#F4F4F5", padx=7, pady=4, cursor="hand2")
         _ver_lbl.pack(side="left", padx=(8, 0))
         _ver_lbl.bind("<Button-1>", lambda _e: self._show_about())
-        tk.Label(topbar, text="|", font=("Segoe UI", 13), bg=C["sidebar"], fg=C["border"]).pack(side="left", padx=20)
+        Tooltip(_ver_lbl, TOOLBAR_HELP["version"])
+        tk.Label(topbar, text="|", font=("Segoe UI", fs(13)), bg=C["sidebar"], fg=C["border"]).pack(side="left", padx=20)
         self._topbar_domain_var = tk.StringVar(value="  No audit loaded  ")
         self._topbar_domain_btn = ctk.CTkButton(topbar, textvariable=self._topbar_domain_var,
-                                                 font=("Cascadia Mono", 9, "bold"),
+                                                 font=("Cascadia Mono", cfs(9), "bold"),
                                                  fg_color=C["card2"], hover_color="#24242A", text_color=C["muted"],
                                                  height=28, width=178, corner_radius=7)
         self._topbar_domain_btn.pack(side="left")
@@ -433,14 +440,16 @@ class App(ctk.CTk):
 
 
         # Settings button
-        self._settings_btn = ctk.CTkButton(topbar, text="⚙ Settings", font=("Segoe UI", 9, "bold"),
+        self._settings_btn = ctk.CTkButton(topbar, text="⚙ Settings", font=("Segoe UI", cfs(9), "bold"),
                                            fg_color=C["card2"], hover_color="#24242A", text_color=C["muted"],
                                            height=28, width=80, corner_radius=7, command=self._open_settings)
         self._settings_btn.pack(side="left", padx=(10, 0))
+        Tooltip(self._settings_btn, TOOLBAR_HELP["settings"])
+        Tooltip(self._topbar_domain_btn, TOOLBAR_HELP["domain"])
 
         self._topbar_pages_var = tk.StringVar(value="")
         self._topbar_pages_lbl = tk.Label(topbar, textvariable=self._topbar_pages_var,
-                                           font=("Cascadia Mono", 8, "bold"),
+                                           font=("Cascadia Mono", fs(8, small=True), "bold"),
                                            bg=C["card2"], fg=C["text"], padx=10, pady=6)
 
         def _toggle_pages_pill(*_a):
@@ -454,19 +463,20 @@ class App(ctk.CTk):
                 pass
         self._topbar_pages_var.trace_add("write", _toggle_pages_pill)
         self._topbar_duration_var = tk.StringVar(value="")
-        tk.Label(topbar, textvariable=self._topbar_duration_var, font=("Cascadia Mono", 8),
+        tk.Label(topbar, textvariable=self._topbar_duration_var, font=("Cascadia Mono", fs(8, small=True)),
                  bg=C["sidebar"], fg=C["muted"]).pack(side="right")
 
         # ── Health Score Badge (right side of topbar) ─────────────────────────
         self._health_score_var = tk.StringVar(value="")
         self._health_score_lbl = tk.Label(
             topbar, textvariable=self._health_score_var,
-            font=("Cascadia Mono", 9, "bold"),
+            font=("Cascadia Mono", fs(9), "bold"),
             bg=C["sidebar"], fg="#71717A",
             padx=12, pady=6, cursor="hand2"
         )
         self._health_score_lbl.pack(side="right", padx=(0, 4))
         self._health_score_lbl.bind("<Button-1>", lambda e: self._select_tab("Issues Dashboard"))
+        Tooltip(self._health_score_lbl, self._score_tooltip_text)
 
         crawlbar = tk.Frame(self, bg=C["input"], height=58, highlightthickness=1,
                             highlightbackground=C["border"])
@@ -478,27 +488,38 @@ class App(ctk.CTk):
         # once a full address was pasted. _start_crawl() adds a scheme via _with_scheme().
         self.url_var = tk.StringVar(value="")
         url_e = ctk.CTkEntry(crawl_inner, textvariable=self.url_var, placeholder_text="example.com", placeholder_text_color="#8B8B95",
-                             font=("Cascadia Mono", 9), fg_color=C["input"], text_color=C["text"],
+                             font=("Cascadia Mono", cfs(11)), fg_color=C["input"], text_color=C["text"],
                              border_color=C["border"], border_width=1, height=36, corner_radius=0, width=160)
         url_e.pack(side="left", fill="x", expand=True, padx=(4, 8))
         url_e.bind("<Return>", lambda e: self._start_crawl())
         self._attach_hint(url_e, self.url_var, "Website address, e.g. example.com or localhost:8000")
-        tk.Label(crawl_inner, text="Pages:", font=("Segoe UI", 9), bg=C["input"], fg=C["muted"]).pack(side="left")
+        Tooltip(url_e, TOOLBAR_HELP["url"])
+        pages_lbl = tk.Label(crawl_inner, text="Pages:", font=("Segoe UI", fs(9)), bg=C["input"], fg=C["muted"])
+        pages_lbl.pack(side="left")
         self.max_pages_var = tk.StringVar(value="200")
-        ctk.CTkEntry(crawl_inner, textvariable=self.max_pages_var, width=64, height=36,
-                     font=("Cascadia Mono", 9, "bold"), fg_color=C["input"], text_color=C["text"],
-                     border_color=C["border"], border_width=1, corner_radius=6).pack(side="left", padx=(6, 10))
-        tk.Label(crawl_inner, text="Depth:", font=("Segoe UI", 9), bg=C["input"], fg=C["muted"]).pack(side="left")
+        pages_e = ctk.CTkEntry(crawl_inner, textvariable=self.max_pages_var, width=64, height=36,
+                     font=("Cascadia Mono", cfs(11), "bold"), fg_color=C["input"], text_color=C["text"],
+                     border_color=C["border"], border_width=1, corner_radius=6)
+        pages_e.pack(side="left", padx=(6, 10))
+        Tooltip(pages_lbl, TOOLBAR_HELP["pages"])
+        Tooltip(pages_e, TOOLBAR_HELP["pages"])
+        depth_lbl = tk.Label(crawl_inner, text="Depth:", font=("Segoe UI", fs(9)), bg=C["input"], fg=C["muted"])
+        depth_lbl.pack(side="left")
         self.max_depth_var = tk.StringVar(value="5")
-        ctk.CTkEntry(crawl_inner, textvariable=self.max_depth_var, width=52, height=36,
-                     font=("Cascadia Mono", 9, "bold"), fg_color=C["input"], text_color=C["text"],
-                     border_color=C["border"], border_width=1, corner_radius=6).pack(side="left", padx=(6, 10))
+        depth_e = ctk.CTkEntry(crawl_inner, textvariable=self.max_depth_var, width=52, height=36,
+                     font=("Cascadia Mono", cfs(11), "bold"), fg_color=C["input"], text_color=C["text"],
+                     border_color=C["border"], border_width=1, corner_radius=6)
+        depth_e.pack(side="left", padx=(6, 10))
+        Tooltip(depth_lbl, TOOLBAR_HELP["depth"])
+        Tooltip(depth_e, TOOLBAR_HELP["depth"])
         self.robots_var = tk.BooleanVar(value=True)
-        ctk.CTkCheckBox(crawl_inner, text="Robots.txt", variable=self.robots_var,
-                        font=("Segoe UI", 9), text_color=C["text"], checkbox_width=16,
+        robots_cb = ctk.CTkCheckBox(crawl_inner, text="Robots.txt", variable=self.robots_var,
+                        font=("Segoe UI", cfs(9)), text_color=C["text"], checkbox_width=16,
                         checkbox_height=16, border_width=1, corner_radius=4, fg_color=C["brand"],
                         checkmark_color="#111114",
-                        hover_color=C["brand2"]).pack(side="left", padx=(0, 12))
+                        hover_color=C["brand2"])
+        robots_cb.pack(side="left", padx=(0, 12))
+        Tooltip(robots_cb, TOOLBAR_HELP["robots"])
         # ── Scan controls ─────────────────────────────────────────────────────
         # One fixed slot: Start Full Scan + Quick Scan while idle, Pause + Stop while a
         # crawl runs (swapped by _update_action_states). Swapping inside a dedicated
@@ -508,32 +529,36 @@ class App(ctk.CTk):
         scan_slot.pack(side="left")
         self._idle_controls = tk.Frame(scan_slot, bg=C["input"])
         self._running_controls = tk.Frame(scan_slot, bg=C["input"])
-        self.start_btn = ctk.CTkButton(self._idle_controls, text="Start Full Scan", font=("Segoe UI", 10, "bold"),
+        self.start_btn = ctk.CTkButton(self._idle_controls, text="Start Full Scan", font=("Segoe UI", cfs(10), "bold"),
                                        fg_color=C["brand"], text_color="#111114", hover_color=C["brand2"],
                                        corner_radius=7, width=120, height=36, cursor="hand2", command=self._start_crawl)
         self.start_btn.pack(side="left", padx=(0, 8))
         # ── Quick Scan Button (Feature 4) ─────────────────────────────────────
         self.quick_scan_btn = ctk.CTkButton(
-            self._idle_controls, text="⚡ Quick Scan", font=("Segoe UI", 10, "bold"),
+            self._idle_controls, text="⚡ Quick Scan", font=("Segoe UI", cfs(10), "bold"),
             fg_color="#1C1C24", text_color="#F59E0B", hover_color="#27272A",
             corner_radius=7, width=110, height=36, cursor="hand2",
             command=self._quick_scan
         )
         self.quick_scan_btn.pack(side="left")
         self.pause_btn = ctk.CTkButton(self._running_controls, text_color_disabled="#52525B", text="Pause",
-                                       font=("Segoe UI", 10, "bold"), fg_color=C["card2"], text_color=C["text"],
+                                       font=("Segoe UI", cfs(10), "bold"), fg_color=C["card2"], text_color=C["text"],
                                        hover_color="#24242A", corner_radius=7, width=120, height=36,
                                        cursor="hand2", command=self._toggle_pause)
         self.pause_btn.pack(side="left", padx=(0, 8))
         self.stop_btn = ctk.CTkButton(self._running_controls, text_color_disabled="#52525B", text="Stop",
-                                      font=("Segoe UI", 10, "bold"), fg_color=C["brand"], text_color="#111114",
+                                      font=("Segoe UI", cfs(10), "bold"), fg_color=C["brand"], text_color="#111114",
                                       hover_color=C["brand2"], corner_radius=7, width=110, height=36,
                                       cursor="hand2", command=self._stop_crawl)
         self.stop_btn.pack(side="left")
+        Tooltip(self.start_btn, TOOLBAR_HELP["start"])
+        Tooltip(self.quick_scan_btn, TOOLBAR_HELP["quick"])
+        Tooltip(self.pause_btn, TOOLBAR_HELP["pause"])
+        Tooltip(self.stop_btn, TOOLBAR_HELP["stop"])
         self._idle_controls.pack(side="left")
 
         # ── Audits menu: Saved Crawls / Save / Clear, out of the main row ─────
-        self._audit_menu_btn = ctk.CTkButton(crawl_inner, text="Audits  ▾", font=("Segoe UI", 10),
+        self._audit_menu_btn = ctk.CTkButton(crawl_inner, text="Audits  ▾", font=("Segoe UI", cfs(10)),
                                              fg_color=C["card2"], text_color=C["text"], hover_color="#24242A",
                                              text_color_disabled="#52525B", corner_radius=7, width=96, height=36,
                                              cursor="hand2",
@@ -545,6 +570,8 @@ class App(ctk.CTk):
         self._audit_menu.add_separator()
         self._audit_menu.add_command(label="Clear Audit…", command=self._confirm_clear_audit)
         self._audit_menu_idx = {"load": 0, "save": 1, "clear": 3}
+        Tooltip(self._audit_menu_btn, lambda: TOOLBAR_HELP["audits_busy"]
+                if getattr(self, "_is_crawl", False) else TOOLBAR_HELP["audits"])
         self.progress_var = tk.DoubleVar(value=0)
         self.progress_bar = ctk.CTkProgressBar(crawlbar, variable=self.progress_var, height=3,
                                                progress_color=C["brand"], fg_color=C["input"])
@@ -557,7 +584,7 @@ class App(ctk.CTk):
         body.pack(fill="both", expand=True)
 
         # ── SIDEBAR ───────────────────────────────────────────────────────────
-        sidebar = tk.Frame(body, bg=C["sidebar"], width=240)
+        sidebar = tk.Frame(body, bg=C["sidebar"], width=256)   # 256 so "Compare Environments" fits at 11pt
         sidebar.pack(fill="y", side="left")
         sidebar.pack_propagate(False)
         tk.Frame(sidebar, bg=C["border"], height=1).pack(fill="x", pady=(0, 8))
@@ -572,7 +599,7 @@ class App(ctk.CTk):
         # One "Export & Share" button replaces the five stacked report buttons that used
         # to take ~180px of sidebar height. The menu keeps their original wording.
         self._export_menu_btn = ctk.CTkButton(
-            sidebar_col, text="Export & Share  ▴", font=("Segoe UI", 10, "bold"),
+            sidebar_col, text="Export & Share  ▴", font=("Segoe UI", cfs(10), "bold"),
             fg_color=C["card2"], text_color=C["text"], hover_color="#24242A",
             text_color_disabled="#71717A", corner_radius=6, height=34, cursor="hand2", state="disabled",
             command=lambda: self._popup_menu(self._export_menu, self._export_menu_btn, above=True))
@@ -584,6 +611,8 @@ class App(ctk.CTk):
         self._export_menu.add_command(label="Generate XML Sitemap", command=self._generate_sitemap)
         self._export_menu.add_separator()
         self._export_menu.add_command(label="Share with Client (Zip)", command=self._share_with_client)
+        Tooltip(self._export_menu_btn, lambda: TOOLBAR_HELP["export"]
+                if str(self._export_menu_btn.cget("state")) == "normal" else TOOLBAR_HELP["export_disabled"])
         tk.Frame(sidebar_col, bg=C["border"], height=1).pack(fill="x", side="bottom")
 
         # Scrollable area for nav items
@@ -615,7 +644,7 @@ class App(ctk.CTk):
             sec.pack(fill="x")
             hdr = tk.Frame(sec, bg=C["sidebar"], cursor="hand2" if collapsible else "")
             hdr.pack(fill="x", pady=(12, 2))
-            title_lbl = tk.Label(hdr, text=section_name.upper(), font=("Segoe UI", 8, "bold"),
+            title_lbl = tk.Label(hdr, text=section_name.upper(), font=("Segoe UI", fs(8, small=True), "bold"),
                                  bg=C["sidebar"], fg=C["muted"], anchor="w", padx=18,
                                  cursor="hand2" if collapsible else "")
             title_lbl.pack(side="left", fill="x", expand=True)
@@ -629,7 +658,7 @@ class App(ctk.CTk):
                 self._label_section[label] = section_name
             chev = None
             if collapsible:
-                chev = tk.Label(hdr, text="▾", font=("Segoe UI", 9), bg=C["sidebar"], fg=C["muted"],
+                chev = tk.Label(hdr, text="▾", font=("Segoe UI", fs(9)), bg=C["sidebar"], fg=C["muted"],
                                 cursor="hand2")
                 chev.pack(side="right", padx=(0, 16))
                 for w in (hdr, title_lbl, chev):
@@ -687,10 +716,10 @@ class App(ctk.CTk):
             vf.pack(side="left", pady=10, padx=12)
             var = tk.StringVar(value="0")
             self._stat_vars[key] = var
-            val_lbl = tk.Label(vf, textvariable=var, font=("Cascadia Mono", 17, "bold"),
+            val_lbl = tk.Label(vf, textvariable=var, font=("Cascadia Mono", fs(17), "bold"),
                      bg=C["card"], fg=C["text"], cursor="hand2")
             val_lbl.pack(anchor="w")
-            text_lbl = tk.Label(vf, text=label.upper(), font=("Segoe UI", 8, "bold"),
+            text_lbl = tk.Label(vf, text=label.upper(), font=("Segoe UI", fs(8, small=True), "bold"),
                      bg=C["card"], fg=C["muted"], cursor="hand2")
             text_lbl.pack(anchor="w")
             all_widgets = (card_wrap, icon_lbl, vf, val_lbl, text_lbl)
@@ -698,6 +727,7 @@ class App(ctk.CTk):
                 w.bind("<Button-1>", lambda e, l=tab_mapping[key]: self._select_tab(l))
                 w.bind("<Enter>",  lambda e, ws=all_widgets, bg=accent_bg: [x.config(bg=bg) for x in ws])
                 w.bind("<Leave>",  lambda e, ws=all_widgets: [x.config(bg=C["card"]) for x in ws])
+            Tooltip(list(all_widgets), STAT_HELP.get(key, ""))   # one tip for the whole card
 
         # ── TABS AREA ─────────────────────────────────────────────────────────
         tabs_container = tk.Frame(content, bg=C["bg"])
@@ -708,15 +738,15 @@ class App(ctk.CTk):
         self._noindex_banner = tk.Frame(content, bg="#3B1212", highlightthickness=1,
                                         highlightbackground="#7F1D1D")
         self._noindex_msg_var = tk.StringVar(value="")
-        tk.Label(self._noindex_banner, text="\u26A0", font=("Segoe UI", 12, "bold"),
+        tk.Label(self._noindex_banner, text="\u26A0", font=("Segoe UI", fs(12), "bold"),
                  bg="#3B1212", fg="#FCA5A5").pack(side="left", padx=(12, 6), pady=8)
-        tk.Label(self._noindex_banner, textvariable=self._noindex_msg_var, font=("Segoe UI", 10),
+        tk.Label(self._noindex_banner, textvariable=self._noindex_msg_var, font=("Segoe UI", fs(10)),
                  bg="#3B1212", fg="#FEE2E2", anchor="w", justify="left").pack(side="left", pady=8)
-        ctk.CTkButton(self._noindex_banner, text="Dismiss", width=70, height=26, font=("Segoe UI", 9),
+        ctk.CTkButton(self._noindex_banner, text="Dismiss", width=70, height=26, font=("Segoe UI", cfs(9)),
                       fg_color="#3B1212", hover_color="#5B1A1A", text_color="#FEE2E2",
                       command=self._hide_noindex_banner).pack(side="right", padx=(4, 10))
         ctk.CTkButton(self._noindex_banner, text="Review in Technical SEO", width=170, height=26,
-                      font=("Segoe UI", 9, "bold"), fg_color="#991B1B", hover_color="#7F1D1D",
+                      font=("Segoe UI", cfs(9), "bold"), fg_color="#991B1B", hover_color="#7F1D1D",
                       text_color="#FEF2F2",
                       command=lambda: (self._hide_noindex_banner(), self._select_tab("Technical"))
                       ).pack(side="right", padx=4)
@@ -730,13 +760,13 @@ class App(ctk.CTk):
         lbl_frame.pack(side="left")
         self._tab_label_var = tk.StringVar(value="All Pages")
         tk.Label(lbl_frame, textvariable=self._tab_label_var,
-                 font=("Segoe UI", 12, "bold"), bg=C["bg"], fg=C["text"]).pack(side="left")
+                 font=("Segoe UI", fs(12), "bold"), bg=C["bg"], fg=C["text"]).pack(side="left")
         self._row_count_var = tk.StringVar(value="")
         tk.Label(lbl_frame, textvariable=self._row_count_var,
-                 font=("Segoe UI", 9), bg=C["bg"], fg=C["muted"]).pack(side="left", padx=(6, 0))
+                 font=("Segoe UI", fs(9)), bg=C["bg"], fg=C["muted"]).pack(side="left", padx=(6, 0))
         self._status_counts_var = tk.StringVar(value="")
         self._status_counts_lbl = tk.Label(lbl_frame, textvariable=self._status_counts_var,
-                                           font=("Segoe UI", 9), bg=C["bg"], fg=C["muted"])
+                                           font=("Segoe UI", fs(9)), bg=C["bg"], fg=C["muted"])
         self._status_counts_lbl.pack(side="left", padx=(16, 0))
 
         # Right: filter dropdown + search
@@ -748,7 +778,7 @@ class App(ctk.CTk):
             right_frame, variable=self.filter_col_var,
             values=["All Columns"],
             fg_color=C["card2"], text_color=C["text"], button_color="#24242A",
-            button_hover_color="#303036", font=("Segoe UI", 9),
+            button_hover_color="#303036", font=("Segoe UI", cfs(9)),
             width=108, height=30, corner_radius=6,
             command=lambda e: self._apply_search()
         )
@@ -758,7 +788,7 @@ class App(ctk.CTk):
         s_entry = ctk.CTkEntry(
             right_frame, textvariable=self.search_var,
             placeholder_text="Filter by URL or title...", placeholder_text_color="#8B8B95",
-            font=("Segoe UI", 10), height=30, width=170,
+            font=("Segoe UI", cfs(10)), height=30, width=170,
             fg_color=C["input"], text_color=C["text"],
             border_color=C["border"], border_width=1, corner_radius=6
         )
@@ -766,13 +796,13 @@ class App(ctk.CTk):
         s_entry.bind("<KeyRelease>", lambda e: self._on_search_key())
         self._attach_hint(s_entry, self.search_var, "Filter by URL or title...")
         
-        self.btn_prev = ctk.CTkButton(right_frame, text="<", width=30, height=30, command=self._page_prev, font=("Segoe UI", 12, "bold"), fg_color=C["card2"], hover_color="#24242A")
+        self.btn_prev = ctk.CTkButton(right_frame, text="<", width=30, height=30, command=self._page_prev, font=("Segoe UI", cfs(12), "bold"), fg_color=C["card2"], hover_color="#24242A")
         self.btn_prev.pack(side="left", padx=(8, 2))
         
-        self.page_lbl = tk.Label(right_frame, text="Page 1", bg=C["top_bg"], fg=C["text"], font=("Segoe UI", 9))
+        self.page_lbl = tk.Label(right_frame, text="Page 1", bg=C["top_bg"], fg=C["text"], font=("Segoe UI", fs(9)))
         self.page_lbl.pack(side="left", padx=4)
         
-        self.btn_next = ctk.CTkButton(right_frame, text=">", width=30, height=30, command=self._page_next, font=("Segoe UI", 12, "bold"), fg_color=C["card2"], hover_color="#24242A")
+        self.btn_next = ctk.CTkButton(right_frame, text=">", width=30, height=30, command=self._page_next, font=("Segoe UI", cfs(12), "bold"), fg_color=C["card2"], hover_color="#24242A")
         self.btn_next.pack(side="left", padx=(2, 16))
         self._header_widgets = [
             (self.filter_menu, dict(side="left", padx=(0, 8))),
@@ -782,11 +812,13 @@ class App(ctk.CTk):
             (self.btn_next, dict(side="left", padx=(2, 16))),
         ]
 
-        self._header_export = ctk.CTkButton(right_frame, text="Export CSV", font=("Segoe UI", 9, "bold"),
+        self._header_export = ctk.CTkButton(right_frame, text="Export CSV", font=("Segoe UI", cfs(9), "bold"),
                       fg_color=C["card2"], text_color=C["text"], hover_color="#24242A",
                       height=30, width=104, corner_radius=6, cursor="hand2",
                       command=self._export_csv)
         self._header_export.pack(side="left", padx=(8, 0))
+        Tooltip(self._header_export, "Export this view, with its current filter and sort. "
+                                     "Tick rows first to export only those.")
 
         container = tk.Frame(tabs_container, bg=C["border"], bd=1)
         container.pack(fill="both", expand=True)
@@ -821,27 +853,27 @@ class App(ctk.CTk):
         # Empty state overlay — shown until first crawl
         self._empty_frame = tk.Frame(container, bg=C["card"])
         self._empty_frame.place(relx=0, rely=0, relwidth=1, relheight=1)
-        tk.Label(self._empty_frame, text="SEO", font=("Cascadia Mono", 24, "bold"),
+        tk.Label(self._empty_frame, text="SEO", font=("Cascadia Mono", fs(24), "bold"),
                  bg=C["card2"], fg=C["text"], padx=16, pady=12).pack(pady=(60, 14))
         tk.Label(self._empty_frame, text="Ready to audit a website",
-                 font=("Segoe UI", 18, "bold"), bg=C["card"], fg=C["text"]).pack()
+                 font=("Segoe UI", fs(18), "bold"), bg=C["card"], fg=C["text"]).pack()
         tk.Label(self._empty_frame,
                  text="Type a site address in the box above, then press Start Full Scan.",
-                 font=("Segoe UI", 11), bg=C["card"], fg=C["muted"]).pack(pady=(8, 18))
+                 font=("Segoe UI", fs(11)), bg=C["card"], fg=C["muted"]).pack(pady=(8, 18))
         steps = tk.Frame(self._empty_frame, bg=C["card"])
         steps.pack()
         for n, (head, body_txt) in enumerate([
             ("Full scan", "Crawls up to the page Limit and Depth you set. Works on localhost and staging sites too."),
-            ("Quick scan", "Audits just the page you entered - good for a fast check before a launch."),
+            ("Quick scan", "Checks up to 50 pages, 2 clicks deep - good for a fast check before a launch."),
             ("Saved crawls", "Re-open an earlier audit from Audits ▾ > Saved Crawls without crawling again."),
         ], 1):
             row = tk.Frame(steps, bg=C["card"])
             row.pack(anchor="w", pady=4)
-            tk.Label(row, text=str(n), font=("Segoe UI", 10, "bold"), bg=C["card2"], fg=C["text"],
+            tk.Label(row, text=str(n), font=("Segoe UI", fs(10), "bold"), bg=C["card2"], fg=C["text"],
                      width=3).pack(side="left", padx=(0, 10))
-            tk.Label(row, text=head + " - ", font=("Segoe UI", 10, "bold"), bg=C["card"],
+            tk.Label(row, text=head + " - ", font=("Segoe UI", fs(10), "bold"), bg=C["card"],
                      fg=C["text"]).pack(side="left")
-            tk.Label(row, text=body_txt, font=("Segoe UI", 10), bg=C["card"],
+            tk.Label(row, text=body_txt, font=("Segoe UI", fs(10)), bg=C["card"],
                      fg=C["muted"]).pack(side="left")
 
         # ── STATUS BAR ────────────────────────────────────────────────────────
@@ -850,20 +882,20 @@ class App(ctk.CTk):
         statusbar.pack_propagate(False)
         self.status_var = tk.StringVar(value="  Ready.")
         tk.Label(statusbar, textvariable=self.status_var,
-                 font=("Segoe UI", 8), bg=C["sidebar"], fg=C["muted"],
+                 font=("Segoe UI", fs(8)), bg=C["sidebar"], fg=C["muted"],
                  anchor="w").pack(side="left", fill="x", padx=8)
         tk.Label(statusbar,
                  text=f"Boost It Junior v{__version__}",
-                 font=("Segoe UI", 8), bg=C["sidebar"],
+                 font=("Segoe UI", fs(8)), bg=C["sidebar"],
                  fg=C["muted"]).pack(side="right", padx=12)
         # Live crawl progress / result summary (single place; previously also in the toolbar)
-        self.prog_label = tk.Label(statusbar, text="Ready", font=("Segoe UI", 9), bg=C["sidebar"], fg=C["muted"])
+        self.prog_label = tk.Label(statusbar, text="Ready", font=("Segoe UI", fs(9)), bg=C["sidebar"], fg=C["muted"])
         self.prog_label.pack(side="right", padx=(12, 12))
 
         self._select_tab("All Pages")
 
     def _pill_btn(self, parent, text, bg, fg, abg, cmd):
-        b = ctk.CTkButton(parent, text=text, font=("Segoe UI", 13, "bold"),
+        b = ctk.CTkButton(parent, text=text, font=("Segoe UI", cfs(13), "bold"),
                           fg_color=bg, text_color=fg, hover_color=abg,
                           corner_radius=18, width=110, height=34, cursor="hand2", command=cmd)
         return b
@@ -881,7 +913,7 @@ class App(ctk.CTk):
         icon_lbl = tk.Label(frame, text=icon, font=("Segoe MDL2 Assets", 11),
                             bg=C["sidebar"], fg=C["muted"], width=3)
         icon_lbl.pack(side="left", padx=(4, 4), pady=7)
-        name_lbl = tk.Label(frame, text=NAV_LABELS.get(label, label), font=("Segoe UI", 10),
+        name_lbl = tk.Label(frame, text=NAV_LABELS.get(label, label), font=("Segoe UI", fs(11)),
                             bg=C["sidebar"], fg=C["text"], anchor="w")
         name_lbl.pack(side="left", fill="x", expand=True)
         # Badge with urgency colors
@@ -890,7 +922,7 @@ class App(ctk.CTk):
         badge_bg = C["card2"]
         badge_fg = C["text"]
         badge_lbl = tk.Label(outer, textvariable=badge_var,
-                             font=("Segoe UI", 8, "bold"),
+                             font=("Segoe UI", fs(8, small=True), "bold"),
                              bg=badge_bg, fg=badge_fg, padx=5, pady=1)
 
         def _toggle_badge(*_a, v=badge_var, l=badge_lbl):
@@ -912,6 +944,8 @@ class App(ctk.CTk):
         outer.bind("<Leave>",
             lambda e, l=label, o=outer, f=frame, i=icon_lbl, n=name_lbl:
                 self._sb_restore(l, o, f, i, n))
+        # Bound after the hover-colour handlers above (which replace bindings); add="+" keeps both.
+        Tooltip([outer, frame, icon_lbl, name_lbl], NAV_HELP.get(label, ""))
 
     # ── Sidebar sections ───────────────────────────────────────────────────────
     def _set_section_open(self, name, is_open):
@@ -944,7 +978,7 @@ class App(ctk.CTk):
     def _make_menu(self):
         return tk.Menu(self, tearoff=0, bg="#18181C", fg="#FAFAFA",
                        activebackground="#3F3F46", activeforeground="#FFFFFF",
-                       disabledforeground="#71717A", font=("Segoe UI", 10))
+                       disabledforeground="#71717A", font=("Segoe UI", fs(10)))
 
     def _popup_menu(self, menu, anchor, above=False, align_right=False):
         """Open `menu` under (or above) the button that owns it."""
@@ -1110,7 +1144,7 @@ class App(ctk.CTk):
         """Show `text` inside `entry` while `var` is empty (CTkEntry placeholders do not work with textvariable)."""
         try:
             bg = entry.cget("fg_color")
-            lbl = tk.Label(entry, text=text, font=("Segoe UI", 9), bg=bg, fg="#8B8B95", cursor="xterm")
+            lbl = tk.Label(entry, text=text, font=("Segoe UI", fs(9)), bg=bg, fg="#8B8B95", cursor="xterm")
             lbl.place(x=10, rely=0.5, anchor="w")
             lbl.bind("<Button-1>", lambda e: entry.focus_set())
 
@@ -1211,11 +1245,16 @@ class App(ctk.CTk):
         tree.bind("<Motion>", _on_motion)
         tree.bind("<Leave>",  _on_leave)
         tree.bind("<Button-1>", _on_click)
+        # Column widths were designed for 10pt table text; scale them with the font size.
+        width_scale = fs(11) / 10
         for label, col_id, width, anchor in columns:
             tree.heading(col_id, text=label,
                          command=lambda c=col_id, t=tree: self._sort_tree(t, c))
-            tree.column(col_id, width=width, anchor=anchor,
+            tree.column(col_id, width=round(width * width_scale), anchor=anchor,
                         stretch=False, minwidth=40)
+        # After the <Motion>/<Leave> binds above: those replace earlier bindings,
+        # while HeadingTooltip adds its own with add="+".
+        HeadingTooltip(tree, COLUMN_HELP)
         tree.bind("<Double-1>", lambda e, t=tree: self._open_detail(t, e))
         tree.bind("<Return>",   lambda e, t=tree: self._open_detail(t))
         tree.bind("<Button-3>", lambda e, t=tree: self._show_context_menu(e, t))
@@ -1255,7 +1294,7 @@ class App(ctk.CTk):
                 import tkinter as tk
                 menu = tk.Menu(self, tearoff=0, bg="#27272A", fg="#FAFAFA",
                                activebackground="#3F3F46", activeforeground="#FFFFFF",
-                               font=("Segoe UI", 9))
+                               font=("Segoe UI", fs(9)))
                 menu.add_command(label=f"Export Selected ({len(checked_iids)})", command=lambda: self._export_checked_rows(tree, checked_iids))
                 menu.add_command(label="Export All", command=lambda: self._export_csv_internal(target_filepath))
                 menu.tk_popup(self.winfo_pointerx(), self.winfo_pointery())
@@ -1776,8 +1815,8 @@ class App(ctk.CTk):
         hdr = tk.Frame(popup, bg=sb_col, height=58)
         hdr.pack(fill="x")
         hdr.pack_propagate(False)
-        tk.Label(hdr, text="Saved Crawls", font=("Segoe UI", 13, "bold"), bg=sb_col, fg=txt_col).pack(side="left", padx=20, pady=14)
-        tk.Button(hdr, text="✕  Close", font=("Segoe UI", 9),
+        tk.Label(hdr, text="Saved Crawls", font=("Segoe UI", fs(13), "bold"), bg=sb_col, fg=txt_col).pack(side="left", padx=20, pady=14)
+        tk.Button(hdr, text="✕  Close", font=("Segoe UI", fs(9)),
                   bg=sb_col, fg=mut_col,
                   activebackground=c2_col, activeforeground=txt_col,
                   relief="flat", cursor="hand2", bd=0,
@@ -1794,7 +1833,7 @@ class App(ctk.CTk):
             files.sort(key=lambda x: os.path.getmtime(os.path.join(saved_dir, x)), reverse=True)
             
             if not files:
-                tk.Label(list_frame, text="No saved crawls found.", font=("Segoe UI", 10), bg=cd_col, fg=mut_col).pack(pady=20)
+                tk.Label(list_frame, text="No saved crawls found.", font=("Segoe UI", fs(10)), bg=cd_col, fg=mut_col).pack(pady=20)
                 return
                 
             for f in files:
@@ -1806,7 +1845,7 @@ class App(ctk.CTk):
                 mtime = datetime.datetime.fromtimestamp(os.path.getmtime(os.path.join(saved_dir, f))).strftime("%Y-%m-%d %H:%M")
                 
                 info = f"{f}\n{size_mb:.1f} MB  •  {mtime}"
-                tk.Label(row, text=info, font=("Segoe UI", 9), bg=c2_col, fg=txt_col, justify="left", anchor="w").pack(side="left", padx=10, pady=8)
+                tk.Label(row, text=info, font=("Segoe UI", fs(9)), bg=c2_col, fg=txt_col, justify="left", anchor="w").pack(side="left", padx=10, pady=8)
                 
                 btn_frame = tk.Frame(row, bg=c2_col)
                 btn_frame.pack(side="right", padx=10, pady=8)
@@ -1824,8 +1863,8 @@ class App(ctk.CTk):
                     except Exception as e:
                         print("Error deleting:", e)
                         
-                ctk.CTkButton(btn_frame, text="Load", width=60, font=("Segoe UI", 9), fg_color=brand_col, text_color="#111114", hover_color=brand2_col, command=load_file).pack(side="left", padx=4)
-                ctk.CTkButton(btn_frame, text="Delete", width=60, font=("Segoe UI", 9), fg_color="#3F3F46", text_color=txt_col, hover_color=danger_col, command=delete_file).pack(side="left", padx=4)
+                ctk.CTkButton(btn_frame, text="Load", width=60, font=("Segoe UI", cfs(9)), fg_color=brand_col, text_color="#111114", hover_color=brand2_col, command=load_file).pack(side="left", padx=4)
+                ctk.CTkButton(btn_frame, text="Delete", width=60, font=("Segoe UI", cfs(9)), fg_color="#3F3F46", text_color=txt_col, hover_color=danger_col, command=delete_file).pack(side="left", padx=4)
 
         refresh_list()
 
@@ -2415,7 +2454,7 @@ class App(ctk.CTk):
         s_ent = ctk.CTkEntry(
             search_f, textvariable=self._issue_search_var,
             placeholder_text="Filter issues (e.g. 404, title, h1)...", placeholder_text_color="#8B8B95",
-            font=("Segoe UI", 10), height=30, width=220,
+            font=("Segoe UI", cfs(10)), height=30, width=220,
             fg_color=C["input"], text_color=C["text"],
             border_color=C["border"], border_width=1, corner_radius=6
         )
@@ -2426,7 +2465,7 @@ class App(ctk.CTk):
         # Category pills
         cat_f = tk.Frame(filter_row2, bg=C["card2"])
         cat_f.pack(side="left", fill="x", expand=True, padx=(10, 0), pady=(0, 8))
-        tk.Label(cat_f, text="Categories:", font=("Segoe UI", 9), bg=C["card2"], fg=C["muted"]).pack(side="left", padx=(0, 6))
+        tk.Label(cat_f, text="Categories:", font=("Segoe UI", fs(9)), bg=C["card2"], fg=C["muted"]).pack(side="left", padx=(0, 6))
 
         self._active_issue_cat = "All"
         self._cat_buttons = {}
@@ -2439,14 +2478,14 @@ class App(ctk.CTk):
         ]
         for label, cat_key in cats:
             btn = ctk.CTkButton(
-                cat_f, text=label, font=("Segoe UI", 9, "bold" if cat_key == "All" else "normal"),
+                cat_f, text=label, font=("Segoe UI", cfs(9), "bold" if cat_key == "All" else "normal"),
                 fg_color=C["brand"] if cat_key == "All" else C["card"],
                 text_color="#111114" if cat_key == "All" else C["text"],
                 hover_color=C["brand2"] if cat_key == "All" else "#27272A",
-                corner_radius=14, height=26, width=64, cursor="hand2",
+                corner_radius=14, height=26, width=40, cursor="hand2",   # width = minimum; grows with text
                 command=lambda k=cat_key: self._set_issue_category(k)
             )
-            btn.pack(side="left", padx=3)
+            btn.pack(side="left", padx=2)
             self._cat_buttons[cat_key] = btn
 
         # Severity pills
@@ -2461,7 +2500,7 @@ class App(ctk.CTk):
         ]
         for label, sev_key in sevs:
             btn = ctk.CTkButton(
-                sev_f, text=label, font=("Segoe UI", 9, "bold"),
+                sev_f, text=label, font=("Segoe UI", cfs(9), "bold"),
                 fg_color=C["card"], text_color=C["text"],
                 hover_color="#27272A",
                 border_color=C["border"], border_width=1,
@@ -2491,10 +2530,10 @@ class App(ctk.CTk):
         title_f = tk.Frame(right_pane, bg=C["card2"], highlightthickness=1, highlightbackground=C["border"])
         title_f.pack(fill="x", pady=(0, 10))
         self._issues_table_title_var = tk.StringVar(value="Click an issue on the left to list the affected URLs")
-        tk.Label(title_f, textvariable=self._issues_table_title_var, font=("Segoe UI", 11, "bold"), bg=C["card2"], fg=C["text"]).pack(side="left", padx=14, pady=11)
+        tk.Label(title_f, textvariable=self._issues_table_title_var, font=("Segoe UI", fs(11), "bold"), bg=C["card2"], fg=C["text"]).pack(side="left", padx=14, pady=11)
         
         ctk.CTkButton(
-            title_f, text="Export CSV", font=("Segoe UI", 9), height=26, width=70,
+            title_f, text="Export CSV", font=("Segoe UI", cfs(9)), height=26, width=70,
             fg_color=C["card"], text_color=C["text"], hover_color="#24242A",
             border_color=C["border"], border_width=1,
             command=self._export_issues_dashboard_tree
@@ -2509,9 +2548,9 @@ class App(ctk.CTk):
         self._active_issue_cat = cat_key
         for k, b in self._cat_buttons.items():
             if k == cat_key:
-                b.configure(fg_color=C["brand"], text_color="#111114", font=("Segoe UI", 9, "bold"))
+                b.configure(fg_color=C["brand"], text_color="#111114", font=("Segoe UI", cfs(9), "bold"))
             else:
-                b.configure(fg_color=C["card"], text_color=C["text"], font=("Segoe UI", 9))
+                b.configure(fg_color=C["card"], text_color=C["text"], font=("Segoe UI", cfs(9)))
         self._filter_issue_cards()
 
     def _toggle_issue_severity(self, sev_key):
@@ -2578,12 +2617,12 @@ class App(ctk.CTk):
         # Severity pill, so a card reads as Error / Warning / Notice on its own (unknown
         # severities are grouped under Notices by the controller, so fall back to that).
         _pill_text, _pill_bg, _pill_fg = SEVERITY_PILLS.get(itm.get("sev"), SEVERITY_PILLS["Notice"])
-        sev_pill = tk.Label(title_f, text=_pill_text, font=("Segoe UI", 8, "bold"),
+        sev_pill = tk.Label(title_f, text=_pill_text, font=("Segoe UI", fs(8, small=True), "bold"),
                             bg=_pill_bg, fg=_pill_fg, padx=6, pady=1, cursor="hand2")
         sev_pill.pack(side="left", padx=(0, 8))
 
         # anchor="w" so a long title is cut at its end on narrow panels, not on both sides.
-        tk.Label(title_f, text=itm['title'], font=("Segoe UI", 10, "bold"), bg=C["card"], fg=C["text"],
+        tk.Label(title_f, text=itm['title'], font=("Segoe UI", fs(10), "bold"), bg=C["card"], fg=C["text"],
                  anchor="w").pack(side="left")
 
         # Lazy "How to fix" guide frame
@@ -2593,12 +2632,12 @@ class App(ctk.CTk):
         howto_row = tk.Frame(left_f, bg=C["card"])
         howto_row.pack(anchor="w", fill="x", pady=(2, 0))
         _n = itm['count']
-        tk.Label(howto_row, text=_plural(_n, "page"), font=("Segoe UI", 9, "bold"), bg=C["card"],
+        tk.Label(howto_row, text=_plural(_n, "page"), font=("Segoe UI", fs(9), "bold"), bg=C["card"],
                  fg=C["text"]).pack(side="left")
-        tk.Label(howto_row, text=f"·  {itm['cat']}  ·", font=("Segoe UI", 9), bg=C["card"],
+        tk.Label(howto_row, text=f"·  {itm['cat']}  ·", font=("Segoe UI", fs(9)), bg=C["card"],
                  fg=C["muted"]).pack(side="left", padx=(6, 6))
         howto_lbl = tk.Label(
-            howto_row, text="How to fix ▾", font=("Segoe UI", 9),
+            howto_row, text="How to fix ▾", font=("Segoe UI", fs(9)),
             bg=C["card"], fg=C["brand2"], cursor="hand2"
         )
         howto_lbl.pack(side="left")
@@ -2614,17 +2653,17 @@ class App(ctk.CTk):
                     fix_inner = tk.Frame(fix_f, bg=C["card2"])
                     fix_inner.pack(fill="x", padx=12, pady=10)
 
-                    tk.Label(fix_inner, text="💡 Why it matters:", font=("Segoe UI", 9, "bold"),
+                    tk.Label(fix_inner, text="💡 Why it matters:", font=("Segoe UI", fs(9), "bold"),
                              bg=C["card2"], fg=C["text"], anchor="w").pack(fill="x")
-                    why_lbl = tk.Label(fix_inner, text=guide["why"], font=("Segoe UI", 9),
+                    why_lbl = tk.Label(fix_inner, text=guide["why"], font=("Segoe UI", fs(9)),
                              bg=C["card2"], fg=C["text"], anchor="w", justify="left")
                     why_lbl.pack(fill="x", pady=(2, 6))
                     why_lbl.bind("<Configure>", lambda e, l=why_lbl: l.configure(wraplength=e.width - 20) if e.width > 20 else None)
 
-                    tk.Label(fix_inner, text="Recommended Action Steps:", font=("Segoe UI", 9, "bold"),
+                    tk.Label(fix_inner, text="Recommended Action Steps:", font=("Segoe UI", fs(9), "bold"),
                              bg=C["card2"], fg=C["text"], anchor="w").pack(fill="x")
                     for i, step in enumerate(guide["steps"], 1):
-                        step_lbl = tk.Label(fix_inner, text=f"{i}. {step}", font=("Segoe UI", 8),
+                        step_lbl = tk.Label(fix_inner, text=f"{i}. {step}", font=("Segoe UI", fs(8)),
                                  bg=C["card2"], fg=C["muted"], anchor="w", justify="left")
                         step_lbl.pack(fill="x", padx=8, pady=1)
                         step_lbl.bind("<Configure>", lambda e, l=step_lbl: l.configure(wraplength=e.width - 20) if e.width > 20 else None)
@@ -2643,7 +2682,7 @@ class App(ctk.CTk):
         right_f.pack(side="right")
         left_f.pack(side="left", fill="x", expand=True)
 
-        ctk.CTkButton(right_f, text="Export", font=("Segoe UI", 9), height=24, width=50,
+        ctk.CTkButton(right_f, text="Export", font=("Segoe UI", cfs(9)), height=24, width=50,
                       fg_color=C["card2"], text_color=C["text"], hover_color="#24242A",
                       command=lambda i=itm['title']: self._export_dashboard_section(i)).pack(side="left", padx=(0, 10))
 
@@ -2657,7 +2696,7 @@ class App(ctk.CTk):
             widget.configure(cursor="hand2")
 
         jump_lbl = tk.Label(
-            right_f, text="View URLs ➔", font=("Segoe UI", 9, "bold"),
+            right_f, text="View URLs ➔", font=("Segoe UI", fs(9), "bold"),
             bg=C["card2"], fg=C["text"], padx=10, pady=5, cursor="hand2",
             relief="flat", highlightthickness=1, highlightbackground=C["border"]
         )
@@ -2740,7 +2779,7 @@ class App(ctk.CTk):
         total_issues = sum(len(items) for items in grouped.values()) if grouped else 0
         if not total_issues:
             tk.Label(self._issues_scroll, text="No SEO issues found on crawled pages!",
-                     font=("Segoe UI", 12, "bold"), bg=C["bg"], fg=C["success"]).pack(pady=40)
+                     font=("Segoe UI", fs(12), "bold"), bg=C["bg"], fg=C["success"]).pack(pady=40)
             self._issues_cards_rendered = True
             return
 
@@ -2756,12 +2795,12 @@ class App(ctk.CTk):
 
             gh = tk.Frame(self._issues_scroll, bg=C["bg"])
             gh_lbl = tk.Label(gh, text=f"{title} ({len(items)})",
-                              font=("Segoe UI", 11, "bold"), bg=C["bg"], fg=color)
+                              font=("Segoe UI", fs(11), "bold"), bg=C["bg"], fg=color)
             gh_lbl.pack(side="left")
-            gh_desc = tk.Label(gh, text=f"  —  {desc}", font=("Segoe UI", 9), bg=C["bg"], fg=C["muted"], anchor="w")
+            gh_desc = tk.Label(gh, text=f"  —  {desc}", font=("Segoe UI", fs(9)), bg=C["bg"], fg=C["muted"], anchor="w")
             
             if items:
-                ctk.CTkButton(gh, text="Export CSV", font=("Segoe UI", 9), height=22, width=60,
+                ctk.CTkButton(gh, text="Export CSV", font=("Segoe UI", cfs(9)), height=22, width=60,
                               fg_color=C["card2"], text_color=C["text"], hover_color="#24242A",
                               command=lambda s=sev_key: self._export_dashboard_section(s, is_severity=True)).pack(side="right", padx=(10, 0))
             # Description last, so it is the part that gets cut off on narrow panels, not the button.
@@ -2772,8 +2811,8 @@ class App(ctk.CTk):
                 empty_card = tk.Frame(self._issues_scroll, bg=C["card"], highlightthickness=1, highlightbackground=C["border"])
                 empty_inner = tk.Frame(empty_card, bg=C["card"])
                 empty_inner.pack(fill="x", padx=14, pady=10)
-                tk.Label(empty_inner, text="✓", font=("Segoe UI", 10, "bold"), bg=C["card"], fg=C["success"]).pack(side="left", padx=(0, 8))
-                tk.Label(empty_inner, text=f"No {title.lower()} detected on audited pages.", font=("Segoe UI", 9), bg=C["card"], fg=C["muted"]).pack(side="left")
+                tk.Label(empty_inner, text="✓", font=("Segoe UI", fs(10), "bold"), bg=C["card"], fg=C["success"]).pack(side="left", padx=(0, 8))
+                tk.Label(empty_inner, text=f"No {title.lower()} detected on audited pages.", font=("Segoe UI", fs(9)), bg=C["card"], fg=C["muted"]).pack(side="left")
 
             self._issue_group_headers[sev_key] = {
                 "header": gh,
@@ -2852,7 +2891,7 @@ class App(ctk.CTk):
             self._issue_cards_data = []
             self._issue_group_headers = {}
             tk.Label(self._issues_scroll, text="Run a crawl to populate the Issues Dashboard.",
-                     font=("Segoe UI", 12), bg=C["bg"], fg=C["muted"]).pack(pady=40)
+                     font=("Segoe UI", fs(12)), bg=C["bg"], fg=C["muted"]).pack(pady=40)
             self._issues_cards_rendered = False
             self._issues_fetching = False
             tree = getattr(self, "_issues_dashboard_tree", None)
@@ -2881,7 +2920,7 @@ class App(ctk.CTk):
                 self._issue_cards_data = []
                 self._issue_group_headers = {}
                 tk.Label(self._issues_scroll, text="Analyzing crawl issues...",
-                         font=("Segoe UI", 11), bg=C["bg"], fg=C["muted"]).pack(pady=40)
+                         font=("Segoe UI", fs(11)), bg=C["bg"], fg=C["muted"]).pack(pady=40)
 
             def _worker(token=cur_token):
                 try:
@@ -2922,16 +2961,16 @@ class App(ctk.CTk):
 
 
     def _build_dup_frame(self, parent):
-        txt = tk.Text(parent, font=("Segoe UI", 10), bg=C["card"],
+        txt = tk.Text(parent, font=("Segoe UI", fs(10)), bg=C["card"],
                       fg=C["text"], relief="flat", wrap="word",
                       state="disabled", padx=20, pady=16, cursor="arrow")
         vsb = ttk.Scrollbar(parent, orient="vertical", command=txt.yview)
         txt.configure(yscrollcommand=vsb.set)
         vsb.pack(side="right", fill="y")
         txt.pack(side="left", fill="both", expand=True)
-        txt.tag_configure("head", font=("Segoe UI", 12, "bold"), foreground=C["danger"])
-        txt.tag_configure("head_w", font=("Segoe UI", 12, "bold"), foreground=C["warning"])
-        txt.tag_configure("ok", font=("Segoe UI", 12, "bold"), foreground=C["success"])
+        txt.tag_configure("head", font=("Segoe UI", fs(12), "bold"), foreground=C["danger"])
+        txt.tag_configure("head_w", font=("Segoe UI", fs(12), "bold"), foreground=C["warning"])
+        txt.tag_configure("ok", font=("Segoe UI", fs(12), "bold"), foreground=C["success"])
         txt.tag_configure("val", foreground=C["text"])
         txt.tag_configure("url", foreground=C["muted"], lmargin1=10, lmargin2=10)
         txt.tag_configure("div", foreground=C["border"])
@@ -3009,28 +3048,28 @@ class App(ctk.CTk):
         tb = tk.Frame(toolbar_card, bg=C["card"])
         tb.pack(fill="x", padx=16, pady=10)
 
-        tk.Label(tb, text="Server Access Log Ingestion", font=("Segoe UI", 11, "bold"), bg=C["card"], fg=C["text"]).pack(side="left")
+        tk.Label(tb, text="Server Access Log Ingestion", font=("Segoe UI", fs(11), "bold"), bg=C["card"], fg=C["text"]).pack(side="left")
 
         self.log_path_var = tk.StringVar(value="No log file selected")
-        path_lbl = tk.Label(tb, textvariable=self.log_path_var, font=("Segoe UI", 9), bg=C["input"], fg=C["muted"], padx=8, pady=4)
+        path_lbl = tk.Label(tb, textvariable=self.log_path_var, font=("Segoe UI", fs(9)), bg=C["input"], fg=C["muted"], padx=8, pady=4)
         path_lbl.pack(side="left", padx=(14, 10))
 
-        ctk.CTkButton(tb, text="Choose Log File...", font=("Segoe UI", 11, "bold"),
+        ctk.CTkButton(tb, text="Choose Log File...", font=("Segoe UI", cfs(11), "bold"),
                       fg_color=C["card2"], text_color=C["text"], hover_color="#24242A",
                       width=140, height=30, cursor="hand2", command=self._choose_log_file).pack(side="left", padx=(0, 8))
 
-        self.ingest_btn = ctk.CTkButton(tb, text="Ingest & Analyze", font=("Segoe UI", 11, "bold"),
+        self.ingest_btn = ctk.CTkButton(tb, text="Ingest & Analyze", font=("Segoe UI", cfs(11), "bold"),
                                         fg_color=C["brand"], text_color="#111114", hover_color=C["brand2"],
                                         width=140, height=30, cursor="hand2", command=self._start_log_ingest)
         self.ingest_btn.pack(side="left", padx=(0, 8))
 
-        ctk.CTkButton(tb, text="Clear Data", font=("Segoe UI", 11),
+        ctk.CTkButton(tb, text="Clear Data", font=("Segoe UI", cfs(11)),
                       fg_color=C["card2"], text_color=C["muted"], hover_color="#24242A",
                       width=90, height=30, cursor="hand2", command=self._clear_server_logs).pack(side="left", padx=(0, 8))
 
         self.mask_ips_var = tk.BooleanVar(value=True)
         ctk.CTkCheckBox(tb, text="Mask Visitor IPs", variable=self.mask_ips_var,
-                        font=("Segoe UI", 10), text_color=C["text"],
+                        font=("Segoe UI", cfs(10)), text_color=C["text"],
                         checkbox_width=18, checkbox_height=18, border_width=1,
                         fg_color=C["brand"], hover_color=C["brand2"]).pack(side="left", padx=(8, 0))
 
@@ -3040,7 +3079,7 @@ class App(ctk.CTk):
         self.log_prog_bar = ctk.CTkProgressBar(prog_row, height=6, progress_color=C["brand"], fg_color=C["input"])
         self.log_prog_bar.set(0)
         self.log_prog_bar.pack(side="left", fill="x", expand=True, padx=(0, 12))
-        self.log_prog_lbl = tk.Label(prog_row, text="Ready", font=("Segoe UI", 9), bg=C["card"], fg=C["muted"])
+        self.log_prog_lbl = tk.Label(prog_row, text="Ready", font=("Segoe UI", fs(9)), bg=C["card"], fg=C["muted"])
         self.log_prog_lbl.pack(side="right")
 
         # 2. KPI Metrics Cards
@@ -3066,8 +3105,8 @@ class App(ctk.CTk):
             vf.pack(side="left", pady=6)
             var = tk.StringVar(value="0")
             self._log_stat_vars[key] = var
-            tk.Label(vf, textvariable=var, font=("Segoe UI", 13, "bold"), bg=C["card"], fg=C["text"]).pack(anchor="w")
-            tk.Label(vf, text=label, font=("Segoe UI", 8), bg=C["card"], fg=C["muted"]).pack(anchor="w")
+            tk.Label(vf, textvariable=var, font=("Segoe UI", fs(13), "bold"), bg=C["card"], fg=C["text"]).pack(anchor="w")
+            tk.Label(vf, text=label, font=("Segoe UI", fs(8)), bg=C["card"], fg=C["muted"]).pack(anchor="w")
 
         # 3. Sub-View Switcher & Table Container
         table_container = tk.Frame(container, bg=C["bg"])
@@ -3082,7 +3121,7 @@ class App(ctk.CTk):
             variable=self.log_subview_var, command=self._on_log_subview_change,
             selected_color="#3F3F46", selected_hover_color="#52525B",
             unselected_color=C["card2"], unselected_hover_color="#303036",
-            text_color=C["text"], font=("Segoe UI", 10, "bold")
+            text_color=C["text"], font=("Segoe UI", cfs(10), "bold")
         )
         self.log_subview_menu.pack(side="left")
 
@@ -3095,7 +3134,7 @@ class App(ctk.CTk):
         self._search_entry = ctk.CTkEntry(
             sub_tools, textvariable=self.log_search_var,
             placeholder_text="Filter log entries...", placeholder_text_color="#8B8B95",
-            font=("Segoe UI", 10), height=30, width=220, corner_radius=15,
+            font=("Segoe UI", cfs(10)), height=30, width=220, corner_radius=15,
             border_color=C["border"], fg_color=C["input"], text_color=C["text"]
         )
         self._search_entry.pack(side="left", padx=(0, 8))
@@ -3103,7 +3142,7 @@ class App(ctk.CTk):
         self._attach_hint(self._search_entry, self.log_search_var, "Filter log entries...")
 
         ctk.CTkButton(
-            sub_tools, text="Export View CSV", font=("Segoe UI", 10, "bold"),
+            sub_tools, text="Export View CSV", font=("Segoe UI", cfs(10), "bold"),
             fg_color=C["card2"], text_color=C["text"], hover_color="#24242A",
             height=30, width=120, corner_radius=15, cursor="hand2",
             command=lambda: self._export_csv()
@@ -3305,7 +3344,7 @@ class App(ctk.CTk):
         iid = tree.identify_row(event.y)
         if iid:
             tree.selection_set(iid)
-            menu = tk.Menu(self, tearoff=0, font=("Segoe UI", 9))
+            menu = tk.Menu(self, tearoff=0, font=("Segoe UI", fs(9)))
 
             col = tree.identify_column(event.x)
             vals = tree.item(iid, "values")
@@ -3428,15 +3467,15 @@ class App(ctk.CTk):
         hdr.pack(fill="x")
         hdr.pack_propagate(False)
         tk.Label(hdr, text="Page Audit Detail",
-                 font=("Segoe UI", 13, "bold"),
+                 font=("Segoe UI", fs(13), "bold"),
                  bg=C["sidebar"], fg=C["text"]).pack(side="left", padx=20, pady=14)
-        tk.Button(hdr, text="✕ Close", font=("Segoe UI", 9),
+        tk.Button(hdr, text="✕ Close", font=("Segoe UI", fs(9)),
                   bg=C["sidebar"], fg=C["muted"],
                   activebackground=C["card2"], activeforeground=C["text"],
                   relief="flat", cursor="hand2", bd=0,
                   command=popup.destroy).pack(side="right", padx=16)
 
-        tk.Label(popup, text=url_val, font=("Segoe UI", 9),
+        tk.Label(popup, text=url_val, font=("Segoe UI", fs(9)),
                  bg=C["bg"], fg=C["muted"], wraplength=740,
                  justify="left").pack(anchor="w", padx=20, pady=(10, 6))
 
@@ -3448,7 +3487,7 @@ class App(ctk.CTk):
         
         bf = tk.Frame(popup, bg=bg_col)
         bf.pack(anchor="w", padx=20, pady=(0, 8))
-        tk.Label(bf, text=st, font=("Segoe UI", 9, "bold"),
+        tk.Label(bf, text=st, font=("Segoe UI", fs(9), "bold"),
                  bg=bg_col, fg=fg_col, padx=10, pady=4).pack()
 
         scroll_frame = ctk.CTkScrollableFrame(
@@ -3472,7 +3511,7 @@ class App(ctk.CTk):
             sh = tk.Frame(scroll_frame, bg=C["card2"])
             sh.pack(fill="x", pady=(10, 0))
             tk.Label(sh, text=sec_title,
-                     font=("Segoe UI", 9, "bold"),
+                     font=("Segoe UI", fs(9), "bold"),
                      bg=C["card2"], fg=C["text"],
                      padx=12, pady=5).pack(anchor="w")
             for i, (lbl, key) in enumerate(fields):
@@ -3483,14 +3522,14 @@ class App(ctk.CTk):
                 rf = tk.Frame(scroll_frame, bg=bg)
                 rf.pack(fill="x")
                 tk.Label(rf, text=lbl,
-                         font=("Segoe UI", 9, "bold"),
+                         font=("Segoe UI", fs(9), "bold"),
                          bg=bg, fg=C["muted"], width=20,
                          anchor="w", padx=12, pady=5).pack(side="left")
                 fgv = (C["danger"]
                        if ("issue" in key.lower() and val not in ("—","None","","0"))
                        else C["text"])
                 tk.Label(rf, text=val,
-                         font=("Segoe UI", 9), bg=bg, fg=fgv,
+                         font=("Segoe UI", fs(9)), bg=bg, fg=fgv,
                          anchor="w", wraplength=500,
                          justify="left", padx=8, pady=5).pack(
                              side="left", fill="x", expand=True)
@@ -3550,6 +3589,20 @@ class App(ctk.CTk):
         except Exception:
             stats["crawl_pages"] = self.stat_pages
         return stats
+
+    def _score_tooltip_text(self):
+        """Hover text for the Site Score badge, built from the current score breakdown."""
+        shown = (self._health_score_var.get() or "").strip()
+        if not shown or not shown.lower().startswith("site score"):
+            if shown.lower().startswith("site unreachable"):
+                return "None of the pages could be loaded, so there is no score for this audit."
+            return ""
+        parts = [SCORE_HELP_INTRO]
+        top = getattr(self, "_health_breakdown", None) or []
+        if top:
+            parts.append("Biggest drags on this score:\n" + "\n".join(f"\u2022 {t}" for t in top))
+        parts.append("Click to open Issues & Overview.")
+        return "\n\n".join(parts)
 
     def _update_health_score(self):
         """Compute and display the health score badge in the topbar."""
@@ -4106,18 +4159,18 @@ footer {{ padding: 30px; text-align: center; color: var(--muted); font-size: 0.9
         header = tk.Frame(parent, bg=C["card"], pady=0)
         header.pack(fill="x", padx=24, pady=(20, 0))
         tk.Label(header, text="\U0001f680  Pre-Launch SEO Checklist",
-                 font=("Segoe UI", 15, "bold"), bg=C["card"], fg=C["text"]).pack(side="left")
+                 font=("Segoe UI", fs(15), "bold"), bg=C["card"], fg=C["text"]).pack(side="left")
         self._prelaunch_verdict_var = tk.StringVar(value="")
         self._prelaunch_verdict_lbl = tk.Label(
             header, textvariable=self._prelaunch_verdict_var,
-            font=("Segoe UI", 11, "bold"), bg=C["card"], fg="#22C55E",
+            font=("Segoe UI", fs(11), "bold"), bg=C["card"], fg="#22C55E",
             padx=12, pady=4
         )
         self._prelaunch_verdict_lbl.pack(side="right")
 
         tk.Label(parent,
                  text="Run a scan first. This checklist grades your site against the most critical pre-launch SEO requirements.",
-                 font=("Segoe UI", 9), bg=C["card"], fg=C["muted"]).pack(anchor="w", padx=24, pady=(4, 12))
+                 font=("Segoe UI", fs(9)), bg=C["card"], fg=C["muted"]).pack(anchor="w", padx=24, pady=(4, 12))
 
         tk.Frame(parent, bg=C["border"], height=1).pack(fill="x", padx=24)
 
@@ -4134,7 +4187,7 @@ footer {{ padding: 30px; text-align: center; color: var(--muted); font-size: 0.9
         # Placeholder message until scan is run
         self._prelaunch_empty_lbl = tk.Label(
             scroll_frame, text="No audit data yet.\nRun a Full Scan or Quick Scan first, then come back here.",
-            font=("Segoe UI", 12), bg=C["card"], fg=C["muted"], justify="center"
+            font=("Segoe UI", fs(12)), bg=C["card"], fg=C["muted"], justify="center"
         )
         self._prelaunch_empty_lbl.pack(pady=60)
 
@@ -4153,7 +4206,7 @@ footer {{ padding: 30px; text-align: center; color: var(--muted); font-size: 0.9
                 if total == 0:
                     tk.Label(self._prelaunch_scroll,
                              text="No audit data yet.\nRun a Full Scan or Quick Scan first, then come back here.",
-                             font=("Segoe UI", 12), bg=C["card"], fg=C["muted"], justify="center").pack(pady=60)
+                             font=("Segoe UI", fs(12)), bg=C["card"], fg=C["muted"], justify="center").pack(pady=60)
                     self._prelaunch_verdict_var.set("")
                     return
 
@@ -4239,7 +4292,7 @@ footer {{ padding: 30px; text-align: center; color: var(--muted); font-size: 0.9
 
         except Exception as e:
             tk.Label(self._prelaunch_scroll, text=f"Error reading data:\n{e}",
-                     font=("Segoe UI", 10), bg=C["card"], fg=C["danger"]).pack(pady=30)
+                     font=("Segoe UI", fs(10)), bg=C["card"], fg=C["danger"]).pack(pady=30)
             return
 
         # Define checklist items: (category, label, detail, is_pass)
@@ -4279,7 +4332,7 @@ footer {{ padding: 30px; text-align: center; color: var(--muted); font-size: 0.9
         prog_frame = tk.Frame(self._prelaunch_scroll, bg=C["card"])
         prog_frame.pack(fill="x", padx=24, pady=(16, 4))
         tk.Label(prog_frame, text=f"Score: {pct}% ({passes}/{total_checks} checks passed)",
-                 font=("Segoe UI", 10, "bold"), bg=C["card"], fg=C["text"]).pack(anchor="w")
+                 font=("Segoe UI", fs(10), "bold"), bg=C["card"], fg=C["text"]).pack(anchor="w")
         bar_bg = tk.Frame(prog_frame, bg=C["border"], height=8)
         bar_bg.pack(fill="x", pady=(6, 0))
         bar_color = "#22C55E" if pct == 100 else ("#F59E0B" if pct >= 70 else C["danger"])
@@ -4295,7 +4348,7 @@ footer {{ padding: 30px; text-align: center; color: var(--muted); font-size: 0.9
             if cat != current_cat:
                 current_cat = cat
                 tk.Label(self._prelaunch_scroll, text=f"  {cat.upper()}",
-                         font=("Segoe UI", 8, "bold"), bg=C["card"],
+                         font=("Segoe UI", fs(8), "bold"), bg=C["card"],
                          fg=cat_colors.get(cat, C["muted"])).pack(anchor="w", padx=24, pady=(14, 2))
 
             border_color = "#22C55E" if is_pass else cat_colors.get(cat, C["border"])
@@ -4306,14 +4359,14 @@ footer {{ padding: 30px; text-align: center; color: var(--muted); font-size: 0.9
             status_icon = "\u2705" if is_pass else "\u274c"
             status_color = "#22C55E" if is_pass else cat_colors.get(cat, C["muted"])
 
-            tk.Label(card, text=status_icon, font=("Segoe UI", 14),
+            tk.Label(card, text=status_icon, font=("Segoe UI", fs(14)),
                      bg=C["card2"], fg=status_color, padx=10, pady=10).pack(side="left")
             text_col = tk.Frame(card, bg=C["card2"])
             text_col.pack(side="left", fill="x", expand=True, pady=8)
-            tk.Label(text_col, text=label, font=("Segoe UI", 10, "bold"),
+            tk.Label(text_col, text=label, font=("Segoe UI", fs(10), "bold"),
                      bg=C["card2"], fg=C["text"], anchor="w").pack(anchor="w")
             if not is_pass:
-                tk.Label(text_col, text=detail, font=("Segoe UI", 9),
+                tk.Label(text_col, text=detail, font=("Segoe UI", fs(9)),
                          bg=C["card2"], fg=status_color, anchor="w").pack(anchor="w")
 
         tk.Frame(self._prelaunch_scroll, bg=C["card"], height=20).pack()
@@ -4329,24 +4382,24 @@ footer {{ padding: 30px; text-align: center; color: var(--muted); font-size: 0.9
         header = tk.Frame(parent, bg=C["card"], pady=0)
         header.pack(fill="x", padx=24, pady=(20, 0))
         tk.Label(header, text="\U0001f504  Compare Environments (Staging vs Live)",
-                 font=("Segoe UI", 15, "bold"), bg=C["card"], fg=C["text"]).pack(side="left")
+                 font=("Segoe UI", fs(15), "bold"), bg=C["card"], fg=C["text"]).pack(side="left")
 
         tk.Label(parent,
                  text="Crawl your Staging site first. Then, load a saved crawl (.seospider) of your Live site to see what changed.",
-                 font=("Segoe UI", 9), bg=C["card"], fg=C["muted"]).pack(anchor="w", padx=24, pady=(4, 12))
+                 font=("Segoe UI", fs(9)), bg=C["card"], fg=C["muted"]).pack(anchor="w", padx=24, pady=(4, 12))
 
         controls = tk.Frame(parent, bg=C["card"])
         controls.pack(fill="x", padx=24, pady=(0, 12))
         
         self._compare_btn = ctk.CTkButton(
-            controls, text="\U0001f4c2 Load Saved Live Scan", font=("Segoe UI", 10, "bold"),
+            controls, text="\U0001f4c2 Load Saved Live Scan", font=("Segoe UI", cfs(10), "bold"),
             fg_color=C["brand"], text_color="#111114", hover_color=C["brand2"],
             corner_radius=6, command=self._run_comparison
         )
         self._compare_btn.pack(side="left")
         
         self._compare_status_var = tk.StringVar(value="")
-        tk.Label(controls, textvariable=self._compare_status_var, font=("Segoe UI", 9), bg=C["card"], fg=C["text"]).pack(side="left", padx=12)
+        tk.Label(controls, textvariable=self._compare_status_var, font=("Segoe UI", fs(9)), bg=C["card"], fg=C["text"]).pack(side="left", padx=12)
 
         tk.Frame(parent, bg=C["border"], height=1).pack(fill="x", padx=24)
 
@@ -4357,7 +4410,9 @@ footer {{ padding: 30px; text-align: center; color: var(--muted); font-size: 0.9
         # Build Treeview for Diff
         from tkinter import ttk
         columns = ("path", "change_type", "live_val", "staging_val")
-        self._compare_tree = ttk.Treeview(self._compare_results_frame, columns=columns, show="headings", selectmode="browse")
+        self._compare_tree = ttk.Treeview(self._compare_results_frame, columns=columns, show="headings", selectmode="browse",
+                                          style="T.Treeview")   # dark table style, like every other table
+        HeadingTooltip(self._compare_tree, COLUMN_HELP)
         
         self._compare_tree.heading("path", text="URL Path")
         self._compare_tree.heading("change_type", text="Change Type")

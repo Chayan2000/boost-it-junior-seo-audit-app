@@ -21,10 +21,14 @@ The current version is set in `boost_it/__init__.py` (`__version__`). Keep `MyAp
 - **Simpler toolbar.** The crawl bar went from nine buttons to three. Start Full Scan and Quick Scan sit in one slot that swaps to Pause and Stop while a crawl runs. Saved Crawls, Save and Clear moved into an **Audits ▾** menu, and Clear now asks for confirmation. The address box gets the freed width.
 - **Simpler sidebar.** The five stacked report buttons (Export Audit Report, Generate XML Sitemap, Save Report as PDF, View HTML Report, Share with Client) are one **Export & Share ▴** menu, with the same item names. Content Audit, Technical SEO and Agency Tools collapse; only Overview starts open, so every section heading fits on a 768px-high screen. Open sections are remembered in `settings.json`, and a section opens by itself when one of its views is selected (from a stat card, the noindex banner, etc.).
 - **One place for button state.** `_update_action_states()` replaces the copies of enable/disable code in start, finish, load and clear. Save and Share with Client are now disabled during a crawl and after Clear; before, once enabled they stayed enabled.
+- **Tooltips.** Hover help on the crawl bar (address, Pages, Depth, Robots.txt, every button), the Settings and version chips, all six stat cards, every sidebar view, the Export & Share and Audits menus (with the reason when they're disabled), and table column headings such as Inlinks, Depth, Status and Title Len. The Site Score badge explains how the score is worked out and names the biggest drags on the current score. All text is in `boost_it/ui/help_text.py`; the tooltip widget is `boost_it/ui/components/tooltip.py`.
+- **Bigger text.** Nothing you read or click is below 10pt any more (it was 8–9pt in places); small uppercase labels, count badges and severity pills are 9pt. Typed text (address, Pages, Depth), sidebar view names and table rows are 11pt, with taller rows and wider columns to match. Buttons, entries and menus built with CustomTkinter were about 25% smaller than they looked in the code, because CustomTkinter reads font sizes as pixels, not points; they now use the same point sizes as the rest. Every size goes through `boost_it/ui/fonts.py`, where `TEXT_BOOST = 1` makes all text one point bigger.
 
 ### Fixed (also)
 - The database-locked error path called `_update_start_button_state()`, which did not exist, and left the app in a "crawling" state. It now resets cleanly.
 - A Quick Scan that failed to start (e.g. empty address) left Pages = 50 and Depth = 2 in the boxes for the next full scan. The user's limits are now restored.
+- The empty screen said Quick Scan "audits just the page you entered"; it checks up to 50 pages, 2 clicks deep. Corrected.
+- The Compare Environments table used the default white table style; it now matches the other tables.
 
 ---
 
