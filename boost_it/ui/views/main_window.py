@@ -1938,7 +1938,9 @@ class App(ctk.CTk):
                 self._health_score_var.set("  Site unreachable  ")
                 self._health_score_lbl.configure(bg="#3F3F46", fg="#FFFFFF")
                 self._is_quick_scan = False
-                messagebox.showwarning(
+                # Deferred like the noindex alert: a modal opened inside the queued UI
+                # callback would block _drain_ui_events while it is still running.
+                self.after(300, lambda: messagebox.showwarning(
                     "Couldn't reach this site",
                     "None of the pages could be loaded, so there is nothing to audit.\n\n"
                     "Check that:\n"
@@ -1948,7 +1950,7 @@ class App(ctk.CTk):
                     "Local or staging site? Make sure its server is running, and try "
                     "http:// instead of https://. For self-signed certificates, untick "
                     "\"Verify SSL certificates\" in Settings > Network.",
-                )
+                ))
                 return
             # ── Feature 2: Noindex Warning (only on fresh crawl, not on load) ──
             if not stopped and not getattr(self, "_is_quick_scan", False):
@@ -2439,24 +2441,30 @@ class App(ctk.CTk):
         # Severity pill, so a card reads as Error / Warning / Notice on its own (unknown
         # severities are grouped under Notices by the controller, so fall back to that).
         _pill_text, _pill_bg, _pill_fg = SEVERITY_PILLS.get(itm.get("sev"), SEVERITY_PILLS["Notice"])
-        sev_pill = tk.Label(title_f, text=_pill_text, font=("Segoe UI", 7, "bold"),
+        sev_pill = tk.Label(title_f, text=_pill_text, font=("Segoe UI", 8, "bold"),
                             bg=_pill_bg, fg=_pill_fg, padx=6, pady=1, cursor="hand2")
         sev_pill.pack(side="left", padx=(0, 8))
 
-        _n = itm['count']
-        tk.Label(title_f, text=_plural(_n, "page"), font=("Segoe UI", 10, "bold"), bg=C["card"], fg=C["text"]).pack(side="left")
         # anchor="w" so a long title is cut at its end on narrow panels, not on both sides.
         tk.Label(title_f, text=itm['title'], font=("Segoe UI", 10, "bold"), bg=C["card"], fg=C["text"],
-                 anchor="w").pack(side="left", padx=(8, 0))
-        tk.Label(title_f, text=f"  [{itm['cat']}]", font=("Segoe UI", 8), bg=C["card"], fg=C["muted"]).pack(side="left", padx=(4, 0))
+                 anchor="w").pack(side="left")
 
         # Lazy "How to fix" guide frame
         fix_frame_holder = [None]
+        # Second row: "4 pages · Meta · How to fix". Keeping the count and category here
+        # leaves the first row for the severity pill and the issue title, which needs the room.
+        howto_row = tk.Frame(left_f, bg=C["card"])
+        howto_row.pack(anchor="w", fill="x", pady=(2, 0))
+        _n = itm['count']
+        tk.Label(howto_row, text=_plural(_n, "page"), font=("Segoe UI", 9, "bold"), bg=C["card"],
+                 fg=C["text"]).pack(side="left")
+        tk.Label(howto_row, text=f"·  {itm['cat']}  ·", font=("Segoe UI", 9), bg=C["card"],
+                 fg=C["muted"]).pack(side="left", padx=(6, 6))
         howto_lbl = tk.Label(
-            left_f, text="How to fix ▾", font=("Segoe UI", 9),
+            howto_row, text="How to fix ▾", font=("Segoe UI", 9),
             bg=C["card"], fg=C["brand2"], cursor="hand2"
         )
-        howto_lbl.pack(anchor="w", pady=(2, 0))
+        howto_lbl.pack(side="left")
 
         def _toggle_howto(event=None):
             if fix_frame_holder[0] is not None and fix_frame_holder[0].winfo_manager() == "pack":
