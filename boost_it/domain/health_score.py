@@ -4,12 +4,17 @@ health_score.py — Boost It Junior Site Health Score Calculator
 Computes a single 0-100 score from crawl statistics.
 
 The score is **prevalence based**: each issue family contributes a penalty
-proportional to the share of indexable pages it affects, weighted by how much
+proportional to the share of scored pages it affects, weighted by how much
 that family matters for SEO. Absolute counts are deliberately *not* used,
 because they make the score depend on how big the crawl limit was rather than
 on how healthy the site is.
 
-    score = 100 * (1 - SUM(weight_i * affected_i / indexable_pages))
+    score = 100 * (1 - SUM(weight_i * affected_i / scored_pages))
+
+"Scored pages" are pages that loaded as HTML plus broken pages (4xx/5xx or no
+response); redirects and non-HTML files are excluded. Callers must count
+`affected_i` over that same population (see MainWindow._score_inputs), or a
+family's share can exceed 100% and be silently clamped.
 
 With weights summing to 1.0, a site where every page carries every defect
 scores 0, a clean site scores 100, and the same *per-page* defect rate scores
@@ -19,13 +24,13 @@ the same on a 50-page site and an 8,000-page site.
 from __future__ import annotations
 
 # ── Weights (must sum to 1.0) ────────────────────────────────────────────────
-_W_ERRORS = 0.45    # Broken pages, HTTP 4xx/5xx, connection failures
+_W_ERRORS = 0.45    # Pages with errors: broken (4xx/5xx, no response) or an on-page [Error]
 _W_WARNINGS = 0.25  # Title length, missing meta desc, duplicate H1, etc.
 _W_NOINDEX = 0.20   # Indexable-looking pages blocked by a noindex directive
 _W_NO_ALT = 0.10    # Images missing alt text (accessibility + SEO)
 
 _FAMILY_LABELS = {
-    "errors": "Broken / error pages",
+    "errors": "Pages with errors",
     "warnings": "On-page warnings",
     "noindex": "Noindex directives",
     "no_alt": "Images missing alt text",

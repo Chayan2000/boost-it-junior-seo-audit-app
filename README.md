@@ -117,9 +117,14 @@ point bigger, set `TEXT_BOOST = 1` there.
 The score is **prevalence based**:
 
 ```
-score = 100 × (1 − Σ weightᵢ × affected_pagesᵢ / indexable_pages)
+score = 100 × (1 − Σ weightᵢ × affected_pagesᵢ / scored_pages)
 weights: errors 0.45, warnings 0.25, noindex 0.20, missing alt 0.10
 ```
+
+**Scored pages** are the pages that loaded as HTML plus broken pages (4xx/5xx or
+no response). Redirects and non-HTML files (PDFs, images) are left out, and each
+`affected_pages` count is taken from the same set, so no share can exceed 100%.
+If no page loaded at all, the score shows "No Data".
 
 It measures the *share of pages* affected by each issue family, not raw counts,
 so the same per-page defect rate scores the same on a 50-page and an 8,000-page

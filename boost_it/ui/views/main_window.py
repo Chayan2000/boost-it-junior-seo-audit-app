@@ -157,7 +157,7 @@ TAB_COLUMNS = {
 
 
 from boost_it.domain.how_to_fix_guides import HOW_TO_FIX_GUIDES
-from boost_it.domain.health_score import compute_health_score, score_label, top_families, score_breakdown
+from boost_it.domain.health_score import compute_health_score, score_label, score_breakdown
 
 
 SIDEBAR_ITEMS = [
@@ -3645,6 +3645,7 @@ class App(ctk.CTk):
             "crawl_pages": 0, "html_pages": 0, "broken": 0, "errors": 0,
             "warnings": 0, "notices": 0, "noindex": 0,
             "no_alt_pages": 0, "no_alt_images": 0,
+            "scored_errors": 0, "scored_warnings": 0,
         }
         if not self.db_engine:
             return stats
@@ -3662,13 +3663,26 @@ class App(ctk.CTk):
                         COUNT(*) FILTER (WHERE COALESCE(issues, '') LIKE '%[Notice]%'),
                         COUNT(*) FILTER (WHERE status_code BETWEEN 200 AND 299
                             AND (LOWER(COALESCE(meta_robots, '')) LIKE '%noindex%'
-                                 OR LOWER(COALESCE(x_robots_tag, '')) LIKE '%noindex%'))
+                                 OR LOWER(COALESCE(x_robots_tag, '')) LIKE '%noindex%')),
+                        -- Score population: pages that loaded as HTML, plus broken pages.
+                        -- The error/warning counts the score uses are taken from that same
+                        -- population, so a share of pages can never exceed 100%.
+                        COUNT(*) FILTER (WHERE ((status_code BETWEEN 200 AND 299
+                                AND COALESCE(issues, '') NOT LIKE '%Non-HTML resource%')
+                                OR status_code >= 400 OR status_code = 0)
+                            AND (status_code >= 400 OR status_code = 0
+                                OR COALESCE(issues, '') LIKE '%[Error]%')),
+                        COUNT(*) FILTER (WHERE ((status_code BETWEEN 200 AND 299
+                                AND COALESCE(issues, '') NOT LIKE '%Non-HTML resource%')
+                                OR status_code >= 400 OR status_code = 0)
+                            AND COALESCE(issues, '') LIKE '%[Warning]%')
                     FROM pages
                 """).fetchone()
                 if row:
                     (stats["crawl_pages"], stats["html_pages"], stats["broken"],
                      stats["errors"], stats["warnings"], stats["notices"],
-                     stats["noindex"]) = [int(v or 0) for v in row]
+                     stats["noindex"], stats["scored_errors"],
+                     stats["scored_warnings"]) = [int(v or 0) for v in row]
                 try:
                     img = conn.execute(
                         "SELECT COUNT(DISTINCT source_page_id), COUNT(*) "
@@ -3682,6 +3696,30 @@ class App(ctk.CTk):
         except Exception:
             stats["crawl_pages"] = self.stat_pages
         return stats
+
+    @staticmethod
+    def _score_inputs(stats):
+        """Arguments for compute_health_score / score_breakdown.
+
+        Every count is measured over the same population of "scored pages": pages
+        that loaded as HTML plus broken pages (4xx/5xx or no response). Redirects
+        and non-HTML files are left out of both the counts and the total.
+
+        Before, the total was loaded pages only while "pages with errors" also
+        counted broken pages, so a site with 3 of 4 loaded pages in error plus one
+        404 scored as if 100% of its pages had errors.
+
+        If no page loaded at all there is nothing to assess: total 0 gives "No Data".
+        """
+        scored = stats["html_pages"] + stats["broken"] if stats.get("html_pages", 0) > 0 else 0
+        return dict(
+            errors=stats.get("scored_errors", 0),
+            warnings=stats.get("scored_warnings", 0),
+            noindex_count=stats.get("noindex", 0),
+            no_alt=stats.get("no_alt_images", 0),
+            total_pages=scored,
+            no_alt_pages=stats.get("no_alt_pages", 0),
+        )
 
     def _set_score_display(self, text="", bg=None, fg="#71717A", caption=""):
         """The one place that sets the Site Score badge and its "Main drag" caption."""
@@ -3712,33 +3750,21 @@ class App(ctk.CTk):
         self._site_stats = stats
         self._noindex_count = stats["noindex"]
 
-        score, grade, color = compute_health_score(
-            errors=stats["errors"],
-            warnings=stats["warnings"],
-            noindex_count=stats["noindex"],
-            no_alt=stats["no_alt_images"],
-            total_pages=max(stats["html_pages"], 0),
-            no_alt_pages=stats["no_alt_pages"],
-        )
+        inputs = self._score_inputs(stats)
+        score, grade, color = compute_health_score(**inputs)
         self._health_score = score
-        # Biggest score drags, by name. No "% of pages" here: the score's rate divides
-        # pages-with-errors (which includes broken pages) by successfully loaded pages
-        # only, so a percentage would disagree with the stat cards.
+        # Biggest score drags. The tooltip gives each one's share of scored pages; the
+        # caption next to the badge names only the biggest.
         try:
-            rows = score_breakdown(
-                errors=stats["errors"],
-                warnings=stats["warnings"],
-                noindex_count=stats["noindex"],
-                no_alt=stats["no_alt_images"],
-                total_pages=max(stats["html_pages"], 0),
-                no_alt_pages=stats["no_alt_pages"],
-            )
-            self._health_breakdown = [SCORE_FAMILY_NAMES.get(k, k).capitalize()
-                                      for k, points, _rate in rows if points >= 0.5][:2]
+            rows = [r for r in score_breakdown(**inputs) if r[1] >= 0.5][:2]
+            drag_names = [SCORE_FAMILY_NAMES.get(k, k) for k, _points, _rate in rows]
+            self._health_breakdown = [
+                f"{SCORE_FAMILY_NAMES.get(k, k).capitalize()}: {rate * 100:.0f}% of scored pages"
+                for k, _points, rate in rows]
         except Exception:
-            self._health_breakdown = []
+            drag_names, self._health_breakdown = [], []
 
-        caption = f"Main drag: {self._health_breakdown[0].lower()}" if self._health_breakdown else ""
+        caption = f"Main drag: {drag_names[0]}" if drag_names else ""
         self._set_score_display(f"  Site Score: {score}/100  {grade}  ", bg=color,
                                 fg="#111114" if score >= 50 else "#FFFFFF", caption=caption)
 
@@ -3799,14 +3825,7 @@ class App(ctk.CTk):
 
         stats = self._compute_site_stats()
 
-        score, grade, _ = compute_health_score(
-            errors=stats["errors"],
-            warnings=stats["warnings"],
-            noindex_count=stats["noindex"],
-            no_alt=stats["no_alt_images"],
-            total_pages=max(stats["html_pages"], 0),
-            no_alt_pages=stats["no_alt_pages"],
-        )
+        score, grade, _ = compute_health_score(**self._score_inputs(stats))
 
         top_errors, top_warnings = [], []
         noindex_rows = []

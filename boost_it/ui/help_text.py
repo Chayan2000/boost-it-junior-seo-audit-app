@@ -44,8 +44,10 @@ STAT_HELP = {
 }
 
 SCORE_HELP_INTRO = (
-    "Site Score: 100 minus points for the share of indexable pages affected by "
-    "errors (45%), warnings (25%), noindex (20%) and missing alt text (10%).\n"
+    "Site Score: 100 minus points for the share of scored pages affected by "
+    "errors (45%), warnings (25%), noindex (20%) and missing alt text (10%). "
+    "Scored pages are the pages that loaded plus broken pages; redirects and "
+    "files such as PDFs are left out.\n"
     "80+ Good · 50–79 Needs Work · below 50 Critical."
 )
 
