@@ -2,6 +2,7 @@ import tkinter as tk
 import customtkinter as ctk
 import json
 import os
+from boost_it.ui.fonts import fs, cfs
 
 SETTINGS_FILE = os.path.join(os.environ.get('LOCALAPPDATA', os.path.expanduser('~')), 'BoostItJunior', 'settings.json')
 
@@ -64,12 +65,12 @@ def save_settings(data):
 
 
 def _label(parent, text, bold=False, muted=False, size=10):
-    return tk.Label(parent, text=text, font=("Segoe UI", size, "bold" if bold else "normal"),
+    return tk.Label(parent, text=text, font=("Segoe UI", fs(size), "bold" if bold else "normal"),
                     bg=C["bg"], fg=C["muted"] if muted else C["text"], anchor="w")
 
 
 def _entry(parent, variable, width=None, mono=False):
-    kwargs = dict(textvariable=variable, font=("Cascadia Mono" if mono else "Segoe UI", 9),
+    kwargs = dict(textvariable=variable, font=("Cascadia Mono" if mono else "Segoe UI", cfs(9)),
                   fg_color=C["input"], text_color=C["text"], border_color=C["border"],
                   height=28)
     if width:
@@ -107,10 +108,10 @@ class SettingsDialog(ctk.CTkToplevel):
 
         buttons = tk.Frame(outer, bg=C["bg"])
         buttons.pack(fill="x", side="bottom", pady=(12, 0))
-        ctk.CTkButton(buttons, text="Save Settings", font=("Segoe UI", 10, "bold"),
+        ctk.CTkButton(buttons, text="Save Settings", font=("Segoe UI", cfs(10), "bold"),
                       fg_color=C["brand"], text_color="#111114", hover_color=C["brand2"],
                       command=self._save_and_close).pack(side="right")
-        ctk.CTkButton(buttons, text="Cancel", font=("Segoe UI", 10),
+        ctk.CTkButton(buttons, text="Cancel", font=("Segoe UI", cfs(10)),
                       fg_color=C["card2"], text_color=C["text"], hover_color=C["border"],
                       command=self.destroy).pack(side="right", padx=10)
 
@@ -122,6 +123,10 @@ class SettingsDialog(ctk.CTkToplevel):
         crawl_tab = tabs.add("Crawl")
         net_tab = tabs.add("Network")
         report_tab = tabs.add("Report")
+        try:  # CTkTabview has no font option; size its tab buttons like the rest of the UI
+            tabs._segmented_button.configure(font=("Segoe UI", cfs(10), "bold"))
+        except Exception:
+            pass
 
         self._build_crawl_tab(crawl_tab)
         self._build_network_tab(net_tab)
@@ -134,7 +139,7 @@ class SettingsDialog(ctk.CTkToplevel):
         row.pack(fill="x", pady=(8, 4))
         _label(row, "Concurrency (threads)").pack(side="left")
         self.concurrency_var = tk.StringVar(value=str(self.current_settings["concurrency"]))
-        tk.Label(row, textvariable=self.concurrency_var, font=("Cascadia Mono", 9),
+        tk.Label(row, textvariable=self.concurrency_var, font=("Cascadia Mono", fs(9)),
                  bg=C["bg"], fg=C["brand"], width=3).pack(side="right")
         ctk.CTkSlider(row, from_=1, to=15, number_of_steps=14,
                       command=lambda v: self.concurrency_var.set(str(int(v))),
@@ -145,7 +150,7 @@ class SettingsDialog(ctk.CTkToplevel):
         row.pack(fill="x", pady=4)
         _label(row, "Crawl delay (seconds)").pack(side="left")
         self.delay_var = tk.StringVar(value=str(self.current_settings["crawl_delay"]))
-        tk.Label(row, textvariable=self.delay_var, font=("Cascadia Mono", 9),
+        tk.Label(row, textvariable=self.delay_var, font=("Cascadia Mono", fs(9)),
                  bg=C["bg"], fg=C["brand"], width=4).pack(side="right")
         ctk.CTkSlider(row, from_=0, to=5, number_of_steps=10,
                       command=lambda v: self.delay_var.set(f"{v:.1f}"),
@@ -162,7 +167,7 @@ class SettingsDialog(ctk.CTkToplevel):
             "Mozilla/5.0 (iPhone; CPU iPhone OS 16_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/16.6 Mobile/15E148 Safari/604.1"
         ]
         ctk.CTkComboBox(parent, variable=self.ua_var, values=ua_options,
-                        font=("Cascadia Mono", 9), dropdown_font=("Cascadia Mono", 9),
+                        font=("Cascadia Mono", cfs(9)), dropdown_font=("Cascadia Mono", cfs(9)),
                         fg_color=C["input"], text_color=C["text"], border_color=C["border"],
                         button_color=C["card2"]).pack(fill="x")
 
@@ -174,22 +179,22 @@ class SettingsDialog(ctk.CTkToplevel):
 
         self.js_render_var = tk.BooleanVar(value=self.current_settings.get("js_rendering", False))
         ctk.CTkCheckBox(parent, text="Enable JS rendering (Playwright — slow, needs Chromium)",
-                        variable=self.js_render_var, font=("Segoe UI", 10), text_color=C["text"],
+                        variable=self.js_render_var, font=("Segoe UI", cfs(10)), text_color=C["text"],
                         fg_color=C["brand"], hover_color=C["brand2"]).pack(fill="x", pady=(12, 2))
 
         self.image_sizes_var = tk.BooleanVar(value=self.current_settings.get("fetch_image_sizes", False))
         ctk.CTkCheckBox(parent, text="Measure image file sizes (one HEAD request per image — slow)",
-                        variable=self.image_sizes_var, font=("Segoe UI", 10), text_color=C["text"],
+                        variable=self.image_sizes_var, font=("Segoe UI", cfs(10)), text_color=C["text"],
                         fg_color=C["brand"], hover_color=C["brand2"]).pack(fill="x", pady=2)
 
         self.nofollow_var = tk.BooleanVar(value=self.current_settings.get("respect_nofollow", False))
         ctk.CTkCheckBox(parent, text="Respect nofollow (don't crawl rel=nofollow links)",
-                        variable=self.nofollow_var, font=("Segoe UI", 10), text_color=C["text"],
+                        variable=self.nofollow_var, font=("Segoe UI", cfs(10)), text_color=C["text"],
                         fg_color=C["brand"], hover_color=C["brand2"]).pack(fill="x", pady=2)
 
         self.ext_links_var = tk.BooleanVar(value=self.current_settings.get("check_external_links", False))
         ctk.CTkCheckBox(parent, text="Check external links after the crawl (up to 500, slower)",
-                        variable=self.ext_links_var, font=("Segoe UI", 10), text_color=C["text"],
+                        variable=self.ext_links_var, font=("Segoe UI", cfs(10)), text_color=C["text"],
                         fg_color=C["brand"], hover_color=C["brand2"]).pack(fill="x", pady=2)
 
     def _build_network_tab(self, parent):
@@ -210,7 +215,7 @@ class SettingsDialog(ctk.CTkToplevel):
 
         self.verify_ssl_var = tk.BooleanVar(value=bool(self.current_settings.get("verify_ssl", True)))
         ctk.CTkCheckBox(parent, text="Verify SSL certificates (untick for self-signed staging)",
-                        variable=self.verify_ssl_var, font=("Segoe UI", 10), text_color=C["text"],
+                        variable=self.verify_ssl_var, font=("Segoe UI", cfs(10)), text_color=C["text"],
                         fg_color=C["brand"], hover_color=C["brand2"]).pack(fill="x", pady=(10, 8))
 
         _label(parent, "HTTP basic auth — username").pack(anchor="w", pady=(2, 2))
@@ -228,7 +233,7 @@ class SettingsDialog(ctk.CTkToplevel):
         _entry(parent, self.cookie_var, mono=True).pack(fill="x")
 
         _label(parent, "Extra headers (one Name: Value per line)").pack(anchor="w", pady=(10, 2))
-        self.headers_box = ctk.CTkTextbox(parent, height=64, font=("Cascadia Mono", 9),
+        self.headers_box = ctk.CTkTextbox(parent, height=64, font=("Cascadia Mono", cfs(9)),
                                           fg_color=C["input"], text_color=C["text"],
                                           border_color=C["border"], border_width=1)
         self.headers_box.pack(fill="x")

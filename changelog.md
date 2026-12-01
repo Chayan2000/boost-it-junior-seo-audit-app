@@ -1,6 +1,53 @@
-# Changelog — Boost It Local SEO Audit Tool
+# Changelog — Boost It Junior SEO Audit Tool
 
-All notable changes, bug fixes, reliability improvements, and architectural refactorings for the **Boost It Local** Python/Tkinter SEO Audit Tool (v2.0) are documented in this changelog.
+All notable changes, bug fixes, reliability improvements, and architectural refactorings for the **Boost It Junior** Python/Tkinter SEO Audit Tool (formerly "Boost It Local") are documented in this changelog.
+
+The current version is set in `boost_it/__init__.py` (`__version__`). Keep `MyAppVersion` in `installer/BoostItJunior.iss` in step with it.
+
+---
+
+## [2.5.1] - 2026-12-01 — usability quick wins
+
+### Fixed
+- **Issues & Overview lost its severity grouping.** The "ERRORS / WARNINGS / NOTICES" headings were packed after every card, so they all sat at the bottom of the list. Headings and cards are now re-packed group by group, and every card carries an ERROR / WARNING / NOTICE pill. Cards are two rows (pill + title, then pages · category · How to fix) so long titles fit at 1366×768.
+- **An unreachable site was reported as "Audit complete".** When no page gets an HTTP response (wrong address, site down, DNS/SSL/connection failure) the app now says "Couldn't reach this site", explains what to check, and shows "Site unreachable" instead of a 0/100 score.
+- **Version mismatch.** The status bar showed "v2.4" while the header showed v2.5.0; it now reads the version from `__version__`. The installer version now matches (2.5.1).
+- **Plurals.** "1 pages", "1 errors", "1 rows", "1 redirects" and similar counts now read correctly.
+- **URL box.** Removed the fixed "https://" label in front of the address box, which read as "https:// https://site.com" after pasting a full address. A scheme is still added automatically when none is typed (see below).
+- **Local addresses defaulted to https://.** Typing `localhost:8000`, `127.0.0.1:5000`, a private LAN IP (`192.168.x.x`, `10.x.x.x`) or a `*.localhost` / `*.local` / `*.test` host without a scheme now crawls over `http://`, since local dev servers rarely serve HTTPS. Other hosts still get `https://`. The box updates to show the address actually crawled.
+- **Bare hosts starting with "http" were never given a scheme.** The old `startswith("http")` check treated an address like `httpbin.org` as a full URL. Schemes are now detected properly.
+
+### Changed
+- **Simpler toolbar.** The crawl bar went from nine buttons to three. Start Full Scan and Quick Scan sit in one slot that swaps to Pause and Stop while a crawl runs. Saved Crawls, Save and Clear moved into an **Audits ▾** menu, and Clear now asks for confirmation. The address box gets the freed width.
+- **Simpler sidebar.** The five stacked report buttons (Export Audit Report, Generate XML Sitemap, Save Report as PDF, View HTML Report, Share with Client) are one **Export & Share ▴** menu, with the same item names. Content Audit, Technical SEO and Agency Tools collapse; only Overview starts open, so every section heading fits on a 768px-high screen. Open sections are remembered in `settings.json`, and a section opens by itself when one of its views is selected (from a stat card, the noindex banner, etc.).
+- **One place for button state.** `_update_action_states()` replaces the copies of enable/disable code in start, finish, load and clear. Save and Share with Client are now disabled during a crawl and after Clear; before, once enabled they stayed enabled.
+- **Tooltips.** Hover help on the crawl bar (address, Pages, Depth, Robots.txt, every button), the Settings and version chips, all six stat cards, every sidebar view, the Export & Share and Audits menus (with the reason when they're disabled), and table column headings such as Inlinks, Depth, Status and Title Len. The Site Score badge explains how the score is worked out and names the biggest drags on the current score. All text is in `boost_it/ui/help_text.py`; the tooltip widget is `boost_it/ui/components/tooltip.py`.
+- **Bigger text.** Nothing you read or click is below 10pt any more (it was 8–9pt in places); small uppercase labels, count badges and severity pills are 9pt. Typed text (address, Pages, Depth), sidebar view names and table rows are 11pt, with taller rows and wider columns to match. Buttons, entries and menus built with CustomTkinter were about 25% smaller than they looked in the code, because CustomTkinter reads font sizes as pixels, not points; they now use the same point sizes as the rest. Every size goes through `boost_it/ui/fonts.py`, where `TEXT_BOOST = 1` makes all text one point bigger.
+- **Site Score counts every issue over the same pages.** The total was pages that loaded, but "pages with errors" also counted broken pages, and warnings counted redirects and files. A family's share could pass 100% and was quietly capped. Example: 3 of 4 loaded pages with errors plus one 404 scored as 100% of pages with errors. Now every count and the total use one set, **scored pages**: pages that loaded as HTML plus broken pages, with redirects and non-HTML files left out of both. The same example is now 4 of 5 (80%), matching the stat cards. **Scores for existing audits will change**; the test site went from 22 to 38. A crawl where nothing loaded still shows "No Data". The Site Score tooltip gives each main drag's share of scored pages.
+- **Every number says what it counts.**
+  - Stat cards read "4 pages / WITH ERRORS", "1 image / NO ALT TEXT" and so on.
+  - The line above each table reads "Site HTTP status: 4 OK · 0 redirects · 1 broken", using "broken" to match the Broken card.
+  - The status bar reads "Complete — 5 pages crawled · 5 with issues" (or "Stopped —" / "Loaded audit —"). It used to say "10 issues found", a sum of pages with errors, warnings and notices that counted pages more than once, and a loaded audit said "Stopped after".
+  - The live crawl line counts pages with errors.
+  - Issues & Overview headings read "ERRORS · 3 issue types", because the cards count issue types while the stat cards count pages.
+  - A "Main drag: pages with errors" caption sits next to the Site Score.
+  - Each sidebar view's tooltip says what its number counts. Images counts images, Duplicates counts groups, and Links counts redirects and error pages.
+  - Pre-Launch Checklist and Duplicates text no longer say "page(s)". The verdict reads "7 checks failed" instead of calling every failed check "critical".
+
+### Fixed (also)
+- The database-locked error path called `_update_start_button_state()`, which did not exist, and left the app in a "crawling" state. It now resets cleanly.
+- A Quick Scan that failed to start (e.g. empty address) left Pages = 50 and Depth = 2 in the boxes for the next full scan. The user's limits are now restored.
+- The empty screen said Quick Scan "audits just the page you entered"; it checks up to 50 pages, 2 clicks deep. Corrected.
+- The Compare Environments table used the default white table style; it now matches the other tables.
+- **Broken and No Alt Text cards were stale after loading a saved audit.** Only a live crawl filled them in, from per-page events, so a loaded audit showed 0, or the previous crawl's numbers. They are now recomputed from the stored crawl whenever the other cards refresh, with the same rules as a live crawl (`PageRepository.get_broken_and_no_alt_counts()`).
+- Clear Audit left the previous audit's "Site HTTP status" line on screen; it is now cleared.
+- After a crawl that could not reach the site, the Pre-Launch Checklist kept showing the previous audit's results if it was the open view; it now refreshes.
+
+---
+
+## [2.1.0 – 2.5.0]
+
+Releases 2.1 to 2.5 shipped without changelog entries; their changes were not recorded here.
 
 ---
 

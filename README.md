@@ -70,13 +70,32 @@ ISCC.exe installer\BoostItJunior.iss
 
 ## Things you can produce from a crawl
 
-| Output | Where |
+All of these are in the **Export & Share** menu at the bottom of the sidebar
+(enabled once a crawl finishes or a saved audit is loaded).
+
+| Output | Menu item |
 |---|---|
-| CSV / Excel of the current tab, filter and sort | "Export Audit Report" |
+| CSV / Excel of the current tab, filter and sort | "Export Audit Report (CSV / Excel)" |
 | Branded HTML report (issues by type, top errors, indexability) | "View HTML Report" |
 | PDF report (rendered with headless Edge/Chrome — no extra install) | "Save Report as PDF" |
 | XML sitemap of indexable, self-canonical pages | "Generate XML Sitemap" |
 | Client zip bundle | "Share with Client (Zip)" |
+
+The **Audits** menu at the right of the toolbar holds "Saved Crawls…", "Save This
+Audit" and "Clear Audit…" (which asks before clearing). While a crawl runs, the
+Start / Quick Scan buttons are replaced by Pause / Stop.
+
+Sidebar sections other than Overview can be collapsed; the app remembers which
+ones you leave open (`sidebar_open_sections` in `settings.json`).
+
+## Help and text size
+
+Hover over any crawl-bar control, stat card, sidebar view or table heading for a
+short explanation; hover over the Site Score for how it is calculated. The text
+lives in `boost_it/ui/help_text.py`.
+
+All font sizes go through `boost_it/ui/fonts.py`. To make every bit of text one
+point bigger, set `TEXT_BOOST = 1` there.
 
 ## SEO Rules Checked Per Page
 
@@ -98,9 +117,14 @@ ISCC.exe installer\BoostItJunior.iss
 The score is **prevalence based**:
 
 ```
-score = 100 × (1 − Σ weightᵢ × affected_pagesᵢ / indexable_pages)
+score = 100 × (1 − Σ weightᵢ × affected_pagesᵢ / scored_pages)
 weights: errors 0.45, warnings 0.25, noindex 0.20, missing alt 0.10
 ```
+
+**Scored pages** are the pages that loaded as HTML plus broken pages (4xx/5xx or
+no response). Redirects and non-HTML files (PDFs, images) are left out, and each
+`affected_pages` count is taken from the same set, so no share can exceed 100%.
+If no page loaded at all, the score shows "No Data".
 
 It measures the *share of pages* affected by each issue family, not raw counts,
 so the same per-page defect rate scores the same on a 50-page and an 8,000-page
