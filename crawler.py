@@ -79,7 +79,7 @@ def cleanup_playwright():
 
 
 import concurrent.futures
-import urllib.robotparser
+import urllib.parse
 import xml.etree.ElementTree as ET
 from urllib.parse import urlparse, urljoin
 from bs4 import BeautifulSoup
@@ -142,27 +142,108 @@ def _normalize_url(url: str) -> str:
         return url
 
 
-def _build_robots_checker(robots_txt: str, start_origin: str = ""):
-    rfp = urllib.robotparser.RobotFileParser()
-    cleaned_lines = []
-    for line in robots_txt.splitlines():
-        comment_idx = line.find("#")
-        if comment_idx != -1:
-            line = line[:comment_idx]
-        line = line.strip()
-        if line:
-            cleaned_lines.append(line)
-    rfp.parse(cleaned_lines)
+ROBOTS_USER_AGENT = "BoostItLocal"
+
+# Characters left as-is when normalising a path or pattern for comparison. Anything
+# else (spaces, non-ASCII) is percent-encoded on both sides, per RFC 9309 §2.2.2.
+_ROBOTS_SAFE = "/?=&*$:@!,;+%-._~'()[]#"
+
+
+def _robots_normalise(value: str) -> str:
+    return urllib.parse.quote(value, safe=_ROBOTS_SAFE)
+
+
+def _parse_robots_groups(robots_txt: str):
+    """Parse robots.txt into [(user_agents, [(allow, pattern), ...]), ...].
+
+    Consecutive User-agent lines share one group; a User-agent line that follows
+    rules starts a new group. Directive names are case-insensitive, # starts a
+    comment anywhere on a line, and unknown or malformed lines are ignored.
+    """
+    groups = []
+    agents, rules, last_was_agent = [], [], False
+    for raw in (robots_txt or "").splitlines():
+        line = raw.split("#", 1)[0].strip()
+        if not line or ":" not in line:
+            continue
+        key, value = line.split(":", 1)
+        key, value = key.strip().lower(), value.strip()
+        if key == "user-agent":
+            if not last_was_agent and agents:
+                groups.append((agents, rules))
+                agents, rules = [], []
+            agents.append(value.lower())
+            last_was_agent = True
+        elif key in ("allow", "disallow"):
+            last_was_agent = False
+            if not agents:
+                continue          # rule outside any group
+            if not value:
+                continue          # "Disallow:" with no path allows everything
+            rules.append((key == "allow", _robots_normalise(value)))
+        else:
+            # Sitemap, Crawl-delay, Host, ... do not end a group's user-agent list
+            # (Sitemap is not group-specific) and are not access rules.
+            if key not in ("sitemap",):
+                last_was_agent = False
+    if agents:
+        groups.append((agents, rules))
+    return groups
+
+
+def _compile_robots_rule(pattern: str):
+    """Return a callable(path) -> bool for one Allow/Disallow pattern.
+
+    '*' matches any sequence of characters and a trailing '$' anchors the end
+    (RFC 9309 §2.2.3). Plain prefixes use startswith, which keeps 2,000-rule files fast.
+    """
+    anchored = pattern.endswith("$")
+    body = pattern[:-1] if anchored else pattern
+    if "*" not in body and not anchored:
+        return lambda path, p=body: path.startswith(p)
+    regex = "^" + ".*".join(re.escape(part) for part in body.split("*")) + ("$" if anchored else "")
+    compiled = re.compile(regex)
+    return lambda path, c=compiled: c.match(path) is not None
+
+
+def _build_robots_checker(robots_txt: str, start_origin: str = "", user_agent: str = ROBOTS_USER_AGENT):
+    """Return is_allowed(url_or_path) following RFC 9309.
+
+    * The group(s) naming our user-agent product token win over the '*' group(s);
+      several groups for the same agent are combined.
+    * Rules match against the path *and* query string, with '*' and '$' wildcards.
+    * The longest matching pattern wins; on a tie, Allow wins.
+    * /robots.txt itself is always allowed; no matching rule means allowed.
+
+    Python's urllib.robotparser, used before, supports none of the wildcards and
+    takes the first matching rule, so "Disallow: /*?sort=" never matched anything
+    and the crawler fetched URLs the site asked it to skip.
+    """
+    token = (user_agent or ROBOTS_USER_AGENT).split("/")[0].strip().lower()
+    groups = _parse_robots_groups(robots_txt)
+    specific = [r for agents, r in groups if any(a.split("/")[0].strip() == token for a in agents)]
+    generic = [r for agents, r in groups if "*" in agents]
+    chosen = specific or generic
+    rules = [(allow, len(pattern), _compile_robots_rule(pattern))
+             for rule_list in chosen for allow, pattern in rule_list]
 
     def is_allowed(url_or_path: str) -> bool:
         try:
-            if url_or_path.startswith("http://") or url_or_path.startswith("https://"):
-                check_url = url_or_path
+            if url_or_path.startswith(("http://", "https://")):
+                p = urlparse(url_or_path)
+                path = (p.path or "/") + (("?" + p.query) if p.query else "")
             else:
-                base = start_origin if start_origin else "http://dummy.local"
-                p = url_or_path if url_or_path.startswith("/") else "/" + url_or_path
-                check_url = f"{base}{p}"
-            return rfp.can_fetch("BoostItLocal", check_url)
+                path = url_or_path if url_or_path.startswith("/") else "/" + url_or_path
+            if path == "/robots.txt":
+                return True
+            path = _robots_normalise(path)
+            best_len, best_allow = -1, True
+            for allow, length, matches in rules:
+                if length < best_len or (length == best_len and best_allow):
+                    continue      # cannot beat the current winner (Allow wins ties)
+                if matches(path):
+                    best_len, best_allow = length, allow
+            return best_allow
         except Exception:
             return True
     return is_allowed

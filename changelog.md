@@ -6,6 +6,20 @@ The current version is set in `boost_it/__init__.py` (`__version__`). Keep `MyAp
 
 ---
 
+## [Unreleased]
+
+### Fixed
+- **robots.txt wildcards and query strings were ignored.** The crawler used Python's `urllib.robotparser`, which supports neither `*` nor `$` and applies the first matching rule instead of the most specific one. Rules such as `Disallow: /*?sort=`, `Disallow: /*.pdf$` or `Disallow: /search?*` never matched, so with "Robots.txt" ticked the crawler still fetched URLs the site asked it to skip. `crawler._build_robots_checker` now follows RFC 9309:
+  - It matches path and query with `*` and `$` wildcards.
+  - The longest matching rule wins, and Allow wins a tie.
+  - Groups for `BoostItLocal` override the `*` groups, and several groups for the same agent are combined.
+  - Directive names are case-insensitive, and inline comments, empty `Disallow:` lines and `/robots.txt` itself are handled.
+- **Iterating a database cursor after a PRAGMA returned no rows.** `DuckDBCursorWrapper.__iter__` contained a `yield`, which made the whole method a generator, so its early `return iter(rows)` produced an empty result. The streaming part is now a separate helper.
+
+These were the 3 tests in `tests/` (plus 3 older robots tests in the repo root) that had been failing since the original import.
+
+---
+
 ## [2.5.1] - 2026-12-01 — usability quick wins
 
 ### Fixed

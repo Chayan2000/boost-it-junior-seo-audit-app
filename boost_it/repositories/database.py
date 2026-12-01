@@ -186,13 +186,19 @@ class DuckDBCursorWrapper:
             pass
 
     def __iter__(self):
+        # Not a generator itself: a `yield` anywhere in __iter__ would turn the
+        # early `return iter(...)` below into an empty generator, which is why
+        # `for row in cursor` returned nothing after a PRAGMA.
         if self._is_pragma:
             res = list(self._pragma_results)
             self._pragma_results.clear()
             return iter(res)
         if not self.description:
             return iter([])
-        cols = [d[0] for d in self.description]
+        return self._iter_rows([d[0] for d in self.description])
+
+    def _iter_rows(self, cols):
+        """Stream the result set in chunks of 1,000 rows."""
         try:
             while True:
                 with self._write_lock:
