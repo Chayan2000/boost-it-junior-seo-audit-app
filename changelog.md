@@ -6,14 +6,16 @@ The current version is set in `boost_it/__init__.py` (`__version__`). Keep `MyAp
 
 ---
 
-## [Unreleased] — usability quick wins
+## [2.5.1] - 2026-12-01 — usability quick wins
 
 ### Fixed
-- **Issues & Overview lost its severity grouping.** The "ERRORS / WARNINGS / NOTICES" headings were packed after every card, so they all sat at the bottom of the list. Headings and cards are now re-packed group by group, and every card carries an ERROR / WARNING / NOTICE pill.
+- **Issues & Overview lost its severity grouping.** The "ERRORS / WARNINGS / NOTICES" headings were packed after every card, so they all sat at the bottom of the list. Headings and cards are now re-packed group by group, and every card carries an ERROR / WARNING / NOTICE pill. Cards are two rows (pill + title, then pages · category · How to fix) so long titles fit at 1366×768.
 - **An unreachable site was reported as "Audit complete".** When no page gets an HTTP response (wrong address, site down, DNS/SSL/connection failure) the app now says "Couldn't reach this site", explains what to check, and shows "Site unreachable" instead of a 0/100 score.
-- **Version mismatch.** The status bar showed "v2.4" while the header showed v2.5.0; it now reads the version from `__version__`. The installer version is now 2.5.0.
+- **Version mismatch.** The status bar showed "v2.4" while the header showed v2.5.0; it now reads the version from `__version__`. The installer version now matches (2.5.1).
 - **Plurals.** "1 pages", "1 errors", "1 rows", "1 redirects" and similar counts now read correctly.
-- **URL box.** Removed the fixed "https://" label in front of the address box, which read as "https:// https://site.com" after pasting a full address. `https://` is still added automatically when no scheme is typed.
+- **URL box.** Removed the fixed "https://" label in front of the address box, which read as "https:// https://site.com" after pasting a full address. A scheme is still added automatically when none is typed (see below).
+- **Local addresses defaulted to https://.** Typing `localhost:8000`, `127.0.0.1:5000`, a private LAN IP (`192.168.x.x`, `10.x.x.x`) or a `*.localhost` / `*.local` / `*.test` host without a scheme now crawls over `http://`, since local dev servers rarely serve HTTPS. Other hosts still get `https://`. The box updates to show the address actually crawled.
+- **Bare hosts starting with "http" were never given a scheme.** The old `startswith("http")` check treated an address like `httpbin.org` as a full URL. Schemes are now detected properly.
 
 ---
 

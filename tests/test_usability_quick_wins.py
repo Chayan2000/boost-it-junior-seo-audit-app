@@ -5,6 +5,7 @@ Regression tests for the usability quick wins:
   - a crawl where no page got an HTTP response is detected as "site unreachable"
   - counts read "1 page" / "2 pages", never "1 pages"
   - the status bar shows the real app version
+  - addresses typed without a scheme get http:// when local, https:// otherwise
 """
 
 import os
@@ -18,7 +19,7 @@ from main import App
 from database import DuckDBStorageEngine
 from boost_it import __version__
 from boost_it.repositories.page_repository import PageRepository
-from boost_it.ui.views.main_window import _plural
+from boost_it.ui.views.main_window import _plural, _with_scheme
 
 
 class TestPlural(unittest.TestCase):
@@ -28,6 +29,29 @@ class TestPlural(unittest.TestCase):
         self.assertEqual(_plural(2, "error"), "2 errors")
         self.assertEqual(_plural(1200, "row"), "1,200 rows")
         self.assertEqual(_plural(1, "URL"), "1 URL")
+
+
+class TestWithScheme(unittest.TestCase):
+    def test_local_addresses_get_http(self):
+        for typed in ("localhost", "localhost:8000", "localhost:8000/shop?x=1",
+                      "127.0.0.1:5000", "0.0.0.0:3000", "[::1]:8080",
+                      "192.168.1.20", "10.0.0.5:8080", "172.16.4.2",
+                      "myshop.test", "printer.local", "app.localhost:3000", "LOCALHOST:8000"):
+            self.assertEqual(_with_scheme(typed), "http://" + typed, typed)
+
+    def test_public_addresses_get_https(self):
+        for typed in ("example.com", "www.example.com/blog", "staging.example.com:8443",
+                      "8.8.8.8", "httpbin.org", "https-everywhere.example", "172.32.0.1"):
+            self.assertEqual(_with_scheme(typed), "https://" + typed, typed)
+
+    def test_existing_scheme_is_kept(self):
+        for typed in ("http://example.com", "https://localhost:8000", "HTTP://Example.com"):
+            self.assertEqual(_with_scheme(typed), typed)
+        self.assertEqual(_with_scheme("  https://example.com  "), "https://example.com")
+
+    def test_empty_input(self):
+        self.assertEqual(_with_scheme(""), "")
+        self.assertEqual(_with_scheme("   "), "")
 
 
 class _AppWithDb(unittest.TestCase):

@@ -2,6 +2,8 @@ import os
 import shutil
 # main.py - Boost It Local v2: Windows SEO Audit Tool (Improved UI/UX)
 import sys, os, threading, queue, sqlite3, tkinter as tk
+import ipaddress, re
+from urllib.parse import urlsplit
 from tkinter import filedialog, messagebox, ttk
 
 import sys
@@ -215,6 +217,41 @@ def _plural(n, word, plural=None):
     except (TypeError, ValueError):
         n_txt, one = str(n), False
     return f"{n_txt} {word if one else (plural or word + 's')}"
+
+
+_SCHEME_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*://")
+# Hostnames that are almost always served over plain HTTP on a developer's machine or LAN.
+_LOCAL_SUFFIXES = (".localhost", ".local", ".test")
+
+
+def _is_local_host(host):
+    """True for localhost, loopback/private/link-local IPs and *.localhost / *.local / *.test."""
+    host = (host or "").lower().strip("[]").rstrip(".")
+    if not host:
+        return False
+    if host in ("localhost", "0.0.0.0") or host.endswith(_LOCAL_SUFFIXES):
+        return True
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    return ip.is_loopback or ip.is_private or ip.is_link_local or ip.is_unspecified
+
+
+def _with_scheme(url):
+    """Add a scheme to an address typed without one.
+
+    Local addresses (localhost:8000, 127.0.0.1, 192.168.x.x, mysite.test) get
+    http://, because local dev servers rarely serve HTTPS and an https:// guess made
+    every such crawl fail. Everything else gets https://. Addresses that already have
+    a scheme are left alone. (The old `startswith("http")` check also mistook bare
+    hosts like "httpbin.org" for full URLs.)
+    """
+    url = (url or "").strip()
+    if not url or _SCHEME_RE.match(url):
+        return url
+    host = urlsplit("//" + url).hostname or ""
+    return ("http://" if _is_local_host(host) else "https://") + url
 
 
 # Severity pill shown on each Issues & Overview card: (label, background, foreground).
@@ -438,14 +475,14 @@ class App(ctk.CTk):
         crawl_inner = tk.Frame(crawlbar, bg=C["input"])
         crawl_inner.pack(fill="x", padx=10, pady=10)
         # No fixed "https://" label in front of the box: it read as "https:// https://site.com"
-        # once a full address was pasted. _start_crawl() still adds https:// when no scheme is typed.
+        # once a full address was pasted. _start_crawl() adds a scheme via _with_scheme().
         self.url_var = tk.StringVar(value="")
         url_e = ctk.CTkEntry(crawl_inner, textvariable=self.url_var, placeholder_text="example.com", placeholder_text_color="#8B8B95",
                              font=("Cascadia Mono", 9), fg_color=C["input"], text_color=C["text"],
                              border_color=C["border"], border_width=1, height=36, corner_radius=0, width=160)
         url_e.pack(side="left", fill="x", expand=True, padx=(4, 8))
         url_e.bind("<Return>", lambda e: self._start_crawl())
-        self._attach_hint(url_e, self.url_var, "Website address, e.g. example.com or https://example.com")
+        self._attach_hint(url_e, self.url_var, "Website address, e.g. example.com or localhost:8000")
         tk.Label(crawl_inner, text="Pages:", font=("Segoe UI", 9), bg=C["input"], fg=C["muted"]).pack(side="left")
         self.max_pages_var = tk.StringVar(value="200")
         ctk.CTkEntry(crawl_inner, textvariable=self.max_pages_var, width=64, height=36,
@@ -1442,12 +1479,13 @@ class App(ctk.CTk):
     def _start_crawl(self):
 
 
-        url = self.url_var.get().strip()
-        if url and not url.startswith("http"):
-            url = "https://" + url
-        if not url.startswith("http"):
+        url = _with_scheme(self.url_var.get())
+        if not re.match(r"^https?://", url, re.IGNORECASE):
             messagebox.showerror("Error", "Please enter a valid website address.")
             return
+        # Show the address actually being crawled, so an added http:// or https:// is visible.
+        if url != self.url_var.get():
+            self.url_var.set(url)
 
         self._is_crawl = True
         self._is_paused = False
@@ -1554,8 +1592,7 @@ class App(ctk.CTk):
         
         from urllib.parse import urlparse
         import datetime
-        url = self.url_var.get().strip()
-        if not url.startswith("http"): url = "https://" + url
+        url = _with_scheme(self.url_var.get())
         host = urlparse(url).netloc or "unknown"
         
         timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -1947,8 +1984,8 @@ class App(ctk.CTk):
                     "  • the address is spelled correctly\n"
                     "  • the site is online and opens in your browser\n"
                     "  • your internet connection or VPN is working\n\n"
-                    "Local or staging site? Make sure its server is running, and try "
-                    "http:// instead of https://. For self-signed certificates, untick "
+                    "Local or staging site? Make sure its server is running, and check "
+                    "http:// vs https:// in the address. For self-signed certificates, untick "
                     "\"Verify SSL certificates\" in Settings > Network.",
                 ))
                 return
@@ -3501,9 +3538,7 @@ class App(ctk.CTk):
         from urllib.parse import urlparse
         import datetime
 
-        url_str = self.url_var.get().strip()
-        if not url_str.startswith("http"):
-            url_str = "https://" + url_str
+        url_str = _with_scheme(self.url_var.get())
         domain = urlparse(url_str).netloc or url_str
         now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
 
