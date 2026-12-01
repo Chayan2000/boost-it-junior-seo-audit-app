@@ -23,6 +23,15 @@ The current version is set in `boost_it/__init__.py` (`__version__`). Keep `MyAp
 - **One place for button state.** `_update_action_states()` replaces the copies of enable/disable code in start, finish, load and clear. Save and Share with Client are now disabled during a crawl and after Clear; before, once enabled they stayed enabled.
 - **Tooltips.** Hover help on the crawl bar (address, Pages, Depth, Robots.txt, every button), the Settings and version chips, all six stat cards, every sidebar view, the Export & Share and Audits menus (with the reason when they're disabled), and table column headings such as Inlinks, Depth, Status and Title Len. The Site Score badge explains how the score is worked out and names the biggest drags on the current score. All text is in `boost_it/ui/help_text.py`; the tooltip widget is `boost_it/ui/components/tooltip.py`.
 - **Bigger text.** Nothing you read or click is below 10pt any more (it was 8–9pt in places); small uppercase labels, count badges and severity pills are 9pt. Typed text (address, Pages, Depth), sidebar view names and table rows are 11pt, with taller rows and wider columns to match. Buttons, entries and menus built with CustomTkinter were about 25% smaller than they looked in the code, because CustomTkinter reads font sizes as pixels, not points; they now use the same point sizes as the rest. Every size goes through `boost_it/ui/fonts.py`, where `TEXT_BOOST = 1` makes all text one point bigger.
+- **Every number says what it counts.**
+  - Stat cards read "4 pages / WITH ERRORS", "1 image / NO ALT TEXT" and so on.
+  - The line above each table reads "Site HTTP status: 4 OK · 0 redirects · 1 broken", using "broken" to match the Broken card.
+  - The status bar reads "Complete — 5 pages crawled · 5 with issues" (or "Stopped —" / "Loaded audit —"). It used to say "10 issues found", a sum of pages with errors, warnings and notices that counted pages more than once, and a loaded audit said "Stopped after".
+  - The live crawl line counts pages with errors.
+  - Issues & Overview headings read "ERRORS · 3 issue types", because the cards count issue types while the stat cards count pages.
+  - A "Main drag: pages with errors" caption sits next to the Site Score.
+  - Each sidebar view's tooltip says what its number counts. Images counts images, Duplicates counts groups, and Links counts redirects and error pages.
+  - Pre-Launch Checklist and Duplicates text no longer say "page(s)". The verdict reads "7 checks failed" instead of calling every failed check "critical".
 
 ### Fixed (also)
 - The database-locked error path called `_update_start_button_state()`, which did not exist, and left the app in a "crawling" state. It now resets cleanly.
@@ -30,6 +39,8 @@ The current version is set in `boost_it/__init__.py` (`__version__`). Keep `MyAp
 - The empty screen said Quick Scan "audits just the page you entered"; it checks up to 50 pages, 2 clicks deep. Corrected.
 - The Compare Environments table used the default white table style; it now matches the other tables.
 - **Broken and No Alt Text cards were stale after loading a saved audit.** Only a live crawl filled them in, from per-page events, so a loaded audit showed 0, or the previous crawl's numbers. They are now recomputed from the stored crawl whenever the other cards refresh, with the same rules as a live crawl (`PageRepository.get_broken_and_no_alt_counts()`).
+- Clear Audit left the previous audit's "Site HTTP status" line on screen; it is now cleared.
+- After a crawl that could not reach the site, the Pre-Launch Checklist kept showing the previous audit's results if it was the open view; it now refreshes.
 
 ---
 

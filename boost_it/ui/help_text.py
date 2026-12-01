@@ -60,7 +60,7 @@ NAV_HELP = {
     "Meta": "Title and meta description length and problems, plus Open Graph titles.",
     "Headings": "H1, H2 and H3 counts per page, the H1 text, and heading problems.",
     "Images": "Every image found, its alt text, size and problems.",
-    "Links": "Redirects: which URLs redirect and where they go.",
+    "Links": "Redirects and error responses: which URLs redirect (and where to) or fail to load.",
     "Internal Links": "Every link between your own pages, with anchor text and rel attributes.",
     "External Links": ("Links to other sites. Status is filled in when \"Check external links\" "
                        "is on in Settings."),
@@ -70,6 +70,45 @@ NAV_HELP = {
     "Server Logs": "Import a server access log to see which pages Googlebot and other bots visit.",
     "Pre-Launch Checklist": "Pass/fail checks to run before a site goes live.",
     "Compare Environments": "Compare a staging crawl with the live site: new, removed and changed pages.",
+}
+
+# What each sidebar view's number counts (shown under the view's tooltip). The
+# number is not always the same as the view's row count: Images counts images,
+# Duplicates counts groups, Links counts redirects *and* error pages.
+NAV_BADGE_HELP = {
+    "Issues Dashboard": "pages with at least one issue",
+    "All Pages": "pages crawled",
+    "Issues Only": "pages with at least one issue",
+    "Errors": "pages with at least one error",
+    "Warnings": "pages with at least one warning",
+    "Notices": "pages with at least one notice",
+    "Meta": "pages with a title or meta description problem",
+    "Headings": "pages with a heading problem or not exactly one H1",
+    "Images": "images found",
+    "Links": "pages that redirect or return an error status",
+    "Internal Links": "internal links found",
+    "External Links": "external links found",
+    "Technical": "pages with an indexability, structured-data, canonical or robots flag",
+    "Sitemaps": "orphan pages (no internal links point to them)",
+    "Duplicates": "groups of pages sharing a title or meta description",
+    "Server Logs": "URLs bots requested that the crawl did not find",
+}
+# Views whose sidebar entry never shows a number.
+NAV_BADGE_SKIP = {"Pre-Launch Checklist", "Compare Environments"}
+
+# Stat-card unit shown next to each number ("4 pages"), singular form.
+STAT_UNITS = {
+    "pages": "page", "errors": "page", "warnings": "page", "notices": "page",
+    "broken": "page", "no_alt": "image",
+}
+
+# Plain names for the score families (score_breakdown keys), used for the
+# "Main drag" caption next to the Site Score and in its tooltip.
+SCORE_FAMILY_NAMES = {
+    "errors": "pages with errors",
+    "warnings": "pages with warnings",
+    "noindex": "noindex pages",
+    "no_alt": "pages with images missing alt text",
 }
 
 # ── Table column headings (keys are the heading text) ────────────────────────

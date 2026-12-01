@@ -20,7 +20,8 @@ from boost_it import __version__
 from boost_it.ui.components.settings_dialog import SettingsDialog, load_settings, save_settings
 from boost_it.ui.components.tooltip import Tooltip, HeadingTooltip
 from boost_it.ui.fonts import fs, cfs
-from boost_it.ui.help_text import TOOLBAR_HELP, STAT_HELP, NAV_HELP, COLUMN_HELP, SCORE_HELP_INTRO
+from boost_it.ui.help_text import (TOOLBAR_HELP, STAT_HELP, NAV_HELP, COLUMN_HELP, SCORE_HELP_INTRO,
+                                   NAV_BADGE_HELP, STAT_UNITS, SCORE_FAMILY_NAMES)
 from boost_it.controllers.dashboard_controller import DashboardController
 from boost_it.repositories.log_repository import LogRepository
 
@@ -156,7 +157,7 @@ TAB_COLUMNS = {
 
 
 from boost_it.domain.how_to_fix_guides import HOW_TO_FIX_GUIDES
-from boost_it.domain.health_score import compute_health_score, score_label, top_families
+from boost_it.domain.health_score import compute_health_score, score_label, top_families, score_breakdown
 
 
 SIDEBAR_ITEMS = [
@@ -476,7 +477,14 @@ class App(ctk.CTk):
         )
         self._health_score_lbl.pack(side="right", padx=(0, 4))
         self._health_score_lbl.bind("<Button-1>", lambda e: self._select_tab("Issues Dashboard"))
-        Tooltip(self._health_score_lbl, self._score_tooltip_text)
+        # "Main drag: …" caption, left of the badge: says why the score is what it is.
+        self._score_caption_var = tk.StringVar(value="")
+        self._score_caption_lbl = tk.Label(topbar, textvariable=self._score_caption_var,
+                                           font=("Segoe UI", fs(10)), bg=C["sidebar"], fg=C["muted"],
+                                           cursor="hand2")
+        self._score_caption_lbl.pack(side="right", padx=(0, 10))
+        self._score_caption_lbl.bind("<Button-1>", lambda e: self._select_tab("Issues Dashboard"))
+        Tooltip([self._health_score_lbl, self._score_caption_lbl], self._score_tooltip_text)
 
         crawlbar = tk.Frame(self, bg=C["input"], height=58, highlightthickness=1,
                             highlightbackground=C["border"])
@@ -689,12 +697,14 @@ class App(ctk.CTk):
         stats_frame = tk.Frame(content, bg=C["bg"])
         stats_frame.pack(fill="x", padx=16, pady=(16, 0))
         kpi_defs = [
-            ("Crawled",     "pages",    "\uE909", C["brand"],   C["card2"]),
-            ("Errors",      "errors",   "\uE711", C["danger"],  C["card2"]),
-            ("Warnings",    "warnings", "\uE7BA", C["warning"], C["card2"]),
-            ("Notices",     "notices",  "\uE946", C["info"],    C["card2"]),
-            ("Broken",      "broken",   "\uEA39", C["danger"],  C["card2"]),
-            ("No Alt Text", "no_alt",   "\uEB9F", C["warning"], C["card2"]),
+            # Each card reads "<number> <unit>" over its label, e.g. "4 pages / WITH ERRORS",
+            # so it is clear what is being counted (pages vs images).
+            ("Crawled",       "pages",    "\uE909", C["brand"],   C["card2"]),
+            ("With errors",   "errors",   "\uE711", C["danger"],  C["card2"]),
+            ("With warnings", "warnings", "\uE7BA", C["warning"], C["card2"]),
+            ("With notices",  "notices",  "\uE946", C["info"],    C["card2"]),
+            ("Broken",        "broken",   "\uEA39", C["danger"],  C["card2"]),
+            ("No alt text",   "no_alt",   "\uEB9F", C["warning"], C["card2"]),
         ]
         tab_mapping = {
             "pages": "All Pages", "errors": "Errors", "warnings": "Warnings",
@@ -716,13 +726,27 @@ class App(ctk.CTk):
             vf.pack(side="left", pady=10, padx=12)
             var = tk.StringVar(value="0")
             self._stat_vars[key] = var
-            val_lbl = tk.Label(vf, textvariable=var, font=("Cascadia Mono", fs(17), "bold"),
+            num_row = tk.Frame(vf, bg=C["card"], cursor="hand2")
+            num_row.pack(anchor="w")
+            val_lbl = tk.Label(num_row, textvariable=var, font=("Cascadia Mono", fs(17), "bold"),
                      bg=C["card"], fg=C["text"], cursor="hand2")
-            val_lbl.pack(anchor="w")
+            val_lbl.pack(side="left")
+            unit_word = STAT_UNITS.get(key, "")
+            unit_lbl = tk.Label(num_row, text=unit_word + "s", font=("Segoe UI", fs(10)),
+                     bg=C["card"], fg=C["muted"], cursor="hand2")
+            unit_lbl.pack(side="left", padx=(6, 0), pady=(6, 0))
+
+            def _sync_unit(*_a, v=var, l=unit_lbl, w=unit_word):
+                try:
+                    n = int(str(v.get()).replace(",", ""))
+                except ValueError:
+                    n = 0
+                l.configure(text=w if n == 1 else w + "s")
+            var.trace_add("write", _sync_unit)
             text_lbl = tk.Label(vf, text=label.upper(), font=("Segoe UI", fs(8, small=True), "bold"),
                      bg=C["card"], fg=C["muted"], cursor="hand2")
             text_lbl.pack(anchor="w")
-            all_widgets = (card_wrap, icon_lbl, vf, val_lbl, text_lbl)
+            all_widgets = (card_wrap, icon_lbl, vf, num_row, val_lbl, unit_lbl, text_lbl)
             for w in all_widgets:
                 w.bind("<Button-1>", lambda e, l=tab_mapping[key]: self._select_tab(l))
                 w.bind("<Enter>",  lambda e, ws=all_widgets, bg=accent_bg: [x.config(bg=bg) for x in ws])
@@ -945,7 +969,10 @@ class App(ctk.CTk):
             lambda e, l=label, o=outer, f=frame, i=icon_lbl, n=name_lbl:
                 self._sb_restore(l, o, f, i, n))
         # Bound after the hover-colour handlers above (which replace bindings); add="+" keeps both.
-        Tooltip([outer, frame, icon_lbl, name_lbl], NAV_HELP.get(label, ""))
+        _help = NAV_HELP.get(label, "")
+        if NAV_BADGE_HELP.get(label):
+            _help += f"\n\nThe number shows {NAV_BADGE_HELP[label]}."
+        Tooltip([outer, frame, icon_lbl, name_lbl, badge_lbl], _help)
 
     # ── Sidebar sections ───────────────────────────────────────────────────────
     def _set_section_open(self, name, is_open):
@@ -1604,7 +1631,7 @@ class App(ctk.CTk):
                 self.progress_bar.set(pct / 100.0)
                 self.prog_pct_var.set(f"{pct:.0f}%")
                 self.prog_label.config(
-                    text=f"Crawled {crawled}  ·  Queued {queued}  ·  {_plural(self.stat_errors + self.stat_warnings + self.stat_notices, 'issue')}")
+                    text=f"Crawled {crawled}  ·  Queued {queued}  ·  {self.stat_errors:,} with errors")
                 updates = True
             count += 1
             
@@ -1705,8 +1732,9 @@ class App(ctk.CTk):
         self._has_audit = False
         self._update_action_states()   # shows Pause / Stop, disables the menus
         # Clear health score badge
-        self._health_score_var.set("")
-        self._health_score_lbl.configure(bg=C["sidebar"], fg="#71717A")
+        self._set_score_display()
+        self._site_unreachable = False
+        self._result_prefix = None
         # Update topbar domain pill
         from urllib.parse import urlparse
         _host = urlparse(url).netloc or url.replace("https://", "").replace("http://", "").split("/")[0]
@@ -1905,6 +1933,7 @@ class App(ctk.CTk):
             self._topbar_domain_btn.configure(text=f"Loaded: {os.path.basename(filepath)}", state="normal")
             self._topbar_domain_btn.pack(side="left")
             
+            self._loading_audit = True   # so the status bar says "Loaded audit", not "Stopped"
             self._on_done(count, stopped=True)
             self.status_var.set(f"  Audit loaded successfully.")
             # Compute health score for loaded audit
@@ -1998,13 +2027,16 @@ class App(ctk.CTk):
         self._has_audit = False
         self._update_action_states()
         # Reset health score badge
-        self._health_score_var.set("")
-        self._health_score_lbl.configure(bg=C["sidebar"], fg="#71717A")
+        self._set_score_display()
+        self._site_unreachable = False
+        self._result_prefix = None
 
         # Reset progress bar + labels
         self.progress_var.set(0)
         self.prog_pct_var.set("")
         self.prog_label.config(text="Ready", fg=C["muted"])
+        if hasattr(self, "_status_counts_var"):
+            self._status_counts_var.set("")   # the site-wide HTTP status line belonged to the cleared audit
         self.status_var.set("  Audit cleared. Ready for a new crawl.")
 
         # Reset topbar to blank/placeholder
@@ -2027,8 +2059,13 @@ class App(ctk.CTk):
         self._update_action_states()   # back to Start / Quick Scan, enables the menus
         self.progress_var.set(100)
         self.prog_pct_var.set("100%")
-        word = "Stopped after" if stopped else "Complete —"
-        msg = f"{word} {_plural(total, 'page')}  ·  {_plural(self.stat_errors + self.stat_warnings + self.stat_notices, 'issue')} found"
+        # The final line ("… crawled · N with issues") is set from the stored crawl by
+        # _set_result_summary once the badge refresh has run; this is the interim text.
+        loaded = getattr(self, "_loading_audit", False)
+        self._loading_audit = False
+        self._result_prefix = ("Loaded audit —" if loaded else
+                               "Stopped —" if stopped else "Complete —")
+        msg = f"{self._result_prefix} {_plural(total, 'page')} crawled"
         self.prog_label.config(text=msg, fg=C["success"])
         self.status_var.set("  Finalizing results...")
         # Update topbar pages label
@@ -2088,6 +2125,7 @@ class App(ctk.CTk):
 
         def _on_flushed():
             site_unreachable = unreachable[0] and not stopped
+            self._site_unreachable = site_unreachable
             if site_unreachable:
                 # Every request failed (DNS, refused, timeout, SSL). Don't present this
                 # as a finished audit with a 0/100 score; tell the user what happened.
@@ -2111,9 +2149,11 @@ class App(ctk.CTk):
             self._update_health_score()
             if site_unreachable:
                 # A 0/100 "No Data" score reads as "your site is terrible"; it was never reached.
-                self._health_score_var.set("  Site unreachable  ")
-                self._health_score_lbl.configure(bg="#3F3F46", fg="#FFFFFF")
+                self._set_score_display("  Site unreachable  ", bg="#3F3F46", fg="#FFFFFF")
                 self._is_quick_scan = False
+                # The checklist would otherwise keep showing the previous audit's results.
+                if getattr(self, "_active", None) == "Pre-Launch Checklist":
+                    self.after(1000, self._refresh_prelaunch_checklist)
                 # Deferred like the noindex alert: a modal opened inside the queued UI
                 # callback would block _drain_ui_events while it is still running.
                 self.after(300, lambda: messagebox.showwarning(
@@ -2184,6 +2224,7 @@ class App(ctk.CTk):
                                 self.stat_notices = counts["Notices"]
                             # Broken / No Alt Text: also right after loading a saved audit
                             self._apply_card_counts(card_counts)
+                            self._set_result_summary(counts)
                             # Update dynamic status-code bar (UX-FLAW-02)
                             if hasattr(self, "_status_counts_var") and self.db_engine:
                                 from boost_it.repositories.page_repository import PageRepository
@@ -2191,7 +2232,7 @@ class App(ctk.CTk):
                                 summary = repo.get_status_code_summary()
                                 if any(summary.values()):
                                     self._status_counts_var.set(
-                                        f"{summary['ok']:,} OK  \u00b7  {_plural(summary['redir'], 'redirect')}  \u00b7  {_plural(summary['err'], 'error')}"
+                                        self._status_summary_text(summary)
                                     )
                         if threading.current_thread() is threading.main_thread():
                             _apply_counts()
@@ -2266,6 +2307,7 @@ class App(ctk.CTk):
                     self.stat_notices = counts["Notices"]
                 # Broken / No Alt Text: also right after loading a saved audit
                 self._apply_card_counts(card_counts)
+                self._set_result_summary(counts)
 
                 # Update dynamic status-code bar (UX-FLAW-02)
                 if hasattr(self, "_status_counts_var") and self.db_engine:
@@ -2273,7 +2315,7 @@ class App(ctk.CTk):
                         summary = repo.get_status_code_summary()
                         if any(summary.values()):
                             self._status_counts_var.set(
-                                f"{summary['ok']:,} OK  \u00b7  {_plural(summary['redir'], 'redirect')}  \u00b7  {_plural(summary['err'], 'error')}"
+                                self._status_summary_text(summary)
                             )
                     except Exception:
                         pass
@@ -2290,6 +2332,32 @@ class App(ctk.CTk):
                     conn.close()
                 except Exception:
                     pass
+
+    @staticmethod
+    def _status_summary_text(summary):
+        """Site-wide HTTP status line shown next to each table's title.
+
+        'broken' is the same count as the Broken card (4xx/5xx or no response).
+        """
+        return (f"Site HTTP status:  {summary['ok']:,} OK  \u00b7  "
+                f"{_plural(summary['redir'], 'redirect')}  \u00b7  {summary['err']:,} broken")
+
+    def _set_result_summary(self, counts):
+        """Status-bar result line, from the stored crawl once everything is flushed.
+
+        Replaces "10 issues found", which added up pages-with-errors, -warnings and
+        -notices, so pages were counted more than once.
+        """
+        if getattr(self, "_is_crawl", False) or getattr(self, "_site_unreachable", False):
+            return
+        prefix = getattr(self, "_result_prefix", None)
+        if not prefix or "All Pages" not in counts:
+            return
+        pages = counts.get("All Pages", 0)
+        with_issues = counts.get("Issues Only", 0)
+        self.prog_label.config(
+            text=f"{prefix} {_plural(pages, 'page')} crawled  \u00b7  {with_issues:,} with issues",
+            fg=C["success"])
 
     def _apply_card_counts(self, card_counts):
         """Set the Broken and No Alt Text cards from stored-crawl counts.
@@ -2587,6 +2655,11 @@ class App(ctk.CTk):
                     b.configure(fg_color=C["card"], text_color=C["text"], border_color=C["border"])
         self._filter_issue_cards()
 
+    @staticmethod
+    def _issue_group_label(title, n):
+        """'ERRORS · 3 issue types' — the cards count issue types, the stat cards count pages."""
+        return f"{title} \u00b7 {_plural(n, 'issue type')}"
+
     def _filter_issue_cards(self):
         q = (self._issue_search_var.get() or "").lower().strip()
         cat = self._active_issue_cat
@@ -2614,12 +2687,12 @@ class App(ctk.CTk):
             empty_frame = grp.get("empty_frame")
             if visible:
                 grp["header"].pack(fill="x", pady=(14, 4))
-                grp["label"].configure(text=f"{grp['title']} ({len(visible)})")
+                grp["label"].configure(text=self._issue_group_label(grp['title'], len(visible)))
                 for item in visible:
                     item["frame"].pack(fill="x", pady=3)
             elif empty_frame and (sev is None or sev == grp["sev"]) and (cat == "All") and (not q):
                 grp["header"].pack(fill="x", pady=(14, 4))
-                grp["label"].configure(text=f"{grp['title']} (0)")
+                grp["label"].configure(text=self._issue_group_label(grp['title'], 0))
                 empty_frame.pack(fill="x", pady=3)
 
     def _create_issue_card(self, parent, itm, color=None):
@@ -2814,7 +2887,7 @@ class App(ctk.CTk):
             items = grouped.get(sev_key, [])
 
             gh = tk.Frame(self._issues_scroll, bg=C["bg"])
-            gh_lbl = tk.Label(gh, text=f"{title} ({len(items)})",
+            gh_lbl = tk.Label(gh, text=self._issue_group_label(title, len(items)),
                               font=("Segoe UI", fs(11), "bold"), bg=C["bg"], fg=color)
             gh_lbl.pack(side="left")
             gh_desc = tk.Label(gh, text=f"  —  {desc}", font=("Segoe UI", fs(9)), bg=C["bg"], fg=C["muted"], anchor="w")
@@ -3037,14 +3110,14 @@ class App(ctk.CTk):
                 txt.insert("end", "No duplicates found.\n", "ok")
             else:
                 if dup_t:
-                    txt.insert("end", f"Duplicate Titles - {len(dup_t)} group(s)\n\n", "head")
+                    txt.insert("end", f"Duplicate Titles - {_plural(len(dup_t), 'group')}\n\n", "head")
                     for title, urls in dup_t:
                         txt.insert("end", f'"{title[:100]}"\n', "val")
                         for u in urls:
                             txt.insert("end", f"  • {u}\n", "url")
                         txt.insert("end", "\n", "div")
                 if dup_d:
-                    txt.insert("end", f"\nDuplicate Descriptions - {len(dup_d)} group(s)\n\n", "head_w")
+                    txt.insert("end", f"\nDuplicate Descriptions - {_plural(len(dup_d), 'group')}\n\n", "head_w")
                     for desc, urls in dup_d:
                         txt.insert("end", f'"{desc[:100]}"\n', "val")
                         for u in urls:
@@ -3610,6 +3683,13 @@ class App(ctk.CTk):
             stats["crawl_pages"] = self.stat_pages
         return stats
 
+    def _set_score_display(self, text="", bg=None, fg="#71717A", caption=""):
+        """The one place that sets the Site Score badge and its "Main drag" caption."""
+        self._health_score_var.set(text)
+        self._health_score_lbl.configure(bg=bg or C["sidebar"], fg=fg)
+        if hasattr(self, "_score_caption_var"):
+            self._score_caption_var.set(caption)
+
     def _score_tooltip_text(self):
         """Hover text for the Site Score badge, built from the current score breakdown."""
         shown = (self._health_score_var.get() or "").strip()
@@ -3641,8 +3721,11 @@ class App(ctk.CTk):
             no_alt_pages=stats["no_alt_pages"],
         )
         self._health_score = score
+        # Biggest score drags, by name. No "% of pages" here: the score's rate divides
+        # pages-with-errors (which includes broken pages) by successfully loaded pages
+        # only, so a percentage would disagree with the stat cards.
         try:
-            self._health_breakdown = top_families(
+            rows = score_breakdown(
                 errors=stats["errors"],
                 warnings=stats["warnings"],
                 noindex_count=stats["noindex"],
@@ -3650,15 +3733,14 @@ class App(ctk.CTk):
                 total_pages=max(stats["html_pages"], 0),
                 no_alt_pages=stats["no_alt_pages"],
             )
+            self._health_breakdown = [SCORE_FAMILY_NAMES.get(k, k).capitalize()
+                                      for k, points, _rate in rows if points >= 0.5][:2]
         except Exception:
             self._health_breakdown = []
 
-        label = f"  Site Score: {score}/100  {grade}  "
-        self._health_score_var.set(label)
-        self._health_score_lbl.configure(
-            bg=color,
-            fg="#111114" if score >= 50 else "#FFFFFF",
-        )
+        caption = f"Main drag: {self._health_breakdown[0].lower()}" if self._health_breakdown else ""
+        self._set_score_display(f"  Site Score: {score}/100  {grade}  ", bg=color,
+                                fg="#111114" if score >= 50 else "#FFFFFF", caption=caption)
 
     # ══════════════════════════════════════════════════════════════════════════
     # FEATURE 2: Noindex Warning Modal
@@ -4317,17 +4399,17 @@ footer {{ padding: 30px; text-align: center; color: var(--muted); font-size: 0.9
 
         # Define checklist items: (category, label, detail, is_pass)
         checks = [
-            ("Critical",   "No Broken Links (4xx/5xx)",         f"{broken_links} broken page(s) found",      broken_links == 0),
-            ("Critical",   "No Noindex on Public Pages",         f"{noindex_count} page(s) blocked from index", noindex_count == 0),
-            ("Critical",   "All Pages Have a Title Tag",         f"{missing_title} page(s) missing title",    missing_title == 0),
-            ("Critical",   "No Duplicate Title Tags",            f"{dup_title_q} duplicate title(s)",         dup_title_q == 0),
-            ("Important",  "All Pages Have Meta Description",    f"{missing_desc} page(s) missing description", missing_desc == 0),
-            ("Important",  "All Pages Have an H1 Tag",           f"{missing_h1} page(s) missing H1",          missing_h1 == 0),
-            ("Important",  "All Images Have Alt Text",           f"{missing_alt} page(s) have images missing alt text", missing_alt == 0),
-            ("Important",  "No Redirect Chains",                 f"{redirect_chains} redirect chain(s) detected", redirect_chains == 0),
-            ("Important",  "No Orphan Pages",                    f"{orphan_pages} page(s) with no internal links", orphan_pages == 0),
-            ("Advisory",   "All Pages Have Canonical Tags",      f"{missing_canon} page(s) missing canonical", missing_canon == 0),
-            ("Advisory",   "No Hreflang Errors",                 f"{hreflang_errors} hreflang error(s) found", hreflang_errors == 0),
+            ("Critical",   "No Broken Links (4xx/5xx)",         f"{_plural(broken_links, 'broken page')} found",      broken_links == 0),
+            ("Critical",   "No Noindex on Public Pages",         f"{_plural(noindex_count, 'page')} blocked from index", noindex_count == 0),
+            ("Critical",   "All Pages Have a Title Tag",         f"{_plural(missing_title, 'page')} missing a title",    missing_title == 0),
+            ("Critical",   "No Duplicate Title Tags",            f"{_plural(dup_title_q, 'duplicate title')}",         dup_title_q == 0),
+            ("Important",  "All Pages Have Meta Description",    f"{_plural(missing_desc, 'page')} missing a description", missing_desc == 0),
+            ("Important",  "All Pages Have an H1 Tag",           f"{_plural(missing_h1, 'page')} missing an H1",          missing_h1 == 0),
+            ("Important",  "All Images Have Alt Text",           f"{_plural(missing_alt, 'page')} with images missing alt text", missing_alt == 0),
+            ("Important",  "No Redirect Chains",                 f"{_plural(redirect_chains, 'redirect chain')} detected", redirect_chains == 0),
+            ("Important",  "No Orphan Pages",                    f"{_plural(orphan_pages, 'page')} with no internal links", orphan_pages == 0),
+            ("Advisory",   "All Pages Have Canonical Tags",      f"{_plural(missing_canon, 'page')} missing a canonical", missing_canon == 0),
+            ("Advisory",   "No Hreflang Errors",                 f"{_plural(hreflang_errors, 'hreflang error')} found", hreflang_errors == 0),
         ]
 
         passes = sum(1 for _, _, _, ok in checks if ok)
@@ -4339,10 +4421,10 @@ footer {{ padding: 30px; text-align: center; color: var(--muted); font-size: 0.9
             verdict = "\u2705  READY TO LAUNCH"
             verdict_color = "#22C55E"
         elif pct >= 70:
-            verdict = f"\u26a0\ufe0f  ALMOST READY \u2014 {total_checks - passes} issue(s) to fix"
+            verdict = f"\u26a0\ufe0f  ALMOST READY \u2014 {_plural(total_checks - passes, 'check')} to fix"
             verdict_color = "#F59E0B"
         else:
-            verdict = f"\U0001f6ab  NOT READY \u2014 {total_checks - passes} critical issue(s)"
+            verdict = f"\U0001f6ab  NOT READY \u2014 {_plural(total_checks - passes, 'check')} failed"
             verdict_color = C["danger"]
 
         self._prelaunch_verdict_var.set(verdict)
