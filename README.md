@@ -5,6 +5,18 @@ A Screaming Frog-style local SEO crawler for Windows. Crawls a whole site on you
 own PC (localhost and staging included), stores the crawl in DuckDB, optionally
 renders JavaScript with Playwright, and reports issues with how-to-fix guidance.
 
+## Download (Windows)
+
+Get `Boost-It-Junior-Setup-<version>.exe` from the repository's
+[Releases](https://github.com/Chayan2000/boost-it-junior-seo-audit-app/releases) page and run it.
+It installs per user (no admin prompt) and upgrades an existing install in place.
+The installer is not code-signed, so Windows SmartScreen may warn: click
+**More info**, then **Run anyway**.
+
+Installers are built by GitHub Actions (`.github/workflows/build-windows-installer.yml`):
+publishing a Release tagged `vX.Y.Z` (matching `__version__`) attaches the installer to it,
+and "Run workflow" on the Actions tab builds one on demand.
+
 ## Working on this from another PC
 
 ```
