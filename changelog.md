@@ -17,6 +17,15 @@ The current version is set in `boost_it/__init__.py` (`__version__`). Keep `MyAp
 - **Local addresses defaulted to https://.** Typing `localhost:8000`, `127.0.0.1:5000`, a private LAN IP (`192.168.x.x`, `10.x.x.x`) or a `*.localhost` / `*.local` / `*.test` host without a scheme now crawls over `http://`, since local dev servers rarely serve HTTPS. Other hosts still get `https://`. The box updates to show the address actually crawled.
 - **Bare hosts starting with "http" were never given a scheme.** The old `startswith("http")` check treated an address like `httpbin.org` as a full URL. Schemes are now detected properly.
 
+### Changed
+- **Simpler toolbar.** The crawl bar went from nine buttons to three. Start Full Scan and Quick Scan sit in one slot that swaps to Pause and Stop while a crawl runs. Saved Crawls, Save and Clear moved into an **Audits ▾** menu, and Clear now asks for confirmation. The address box gets the freed width.
+- **Simpler sidebar.** The five stacked report buttons (Export Audit Report, Generate XML Sitemap, Save Report as PDF, View HTML Report, Share with Client) are one **Export & Share ▴** menu, with the same item names. Content Audit, Technical SEO and Agency Tools collapse; only Overview starts open, so every section heading fits on a 768px-high screen. Open sections are remembered in `settings.json`, and a section opens by itself when one of its views is selected (from a stat card, the noindex banner, etc.).
+- **One place for button state.** `_update_action_states()` replaces the copies of enable/disable code in start, finish, load and clear. Save and Share with Client are now disabled during a crawl and after Clear; before, once enabled they stayed enabled.
+
+### Fixed (also)
+- The database-locked error path called `_update_start_button_state()`, which did not exist, and left the app in a "crawling" state. It now resets cleanly.
+- A Quick Scan that failed to start (e.g. empty address) left Pages = 50 and Depth = 2 in the boxes for the next full scan. The user's limits are now restored.
+
 ---
 
 ## [2.1.0 – 2.5.0]

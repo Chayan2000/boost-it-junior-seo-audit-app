@@ -70,13 +70,23 @@ ISCC.exe installer\BoostItJunior.iss
 
 ## Things you can produce from a crawl
 
-| Output | Where |
+All of these are in the **Export & Share** menu at the bottom of the sidebar
+(enabled once a crawl finishes or a saved audit is loaded).
+
+| Output | Menu item |
 |---|---|
-| CSV / Excel of the current tab, filter and sort | "Export Audit Report" |
+| CSV / Excel of the current tab, filter and sort | "Export Audit Report (CSV / Excel)" |
 | Branded HTML report (issues by type, top errors, indexability) | "View HTML Report" |
 | PDF report (rendered with headless Edge/Chrome — no extra install) | "Save Report as PDF" |
 | XML sitemap of indexable, self-canonical pages | "Generate XML Sitemap" |
 | Client zip bundle | "Share with Client (Zip)" |
+
+The **Audits** menu at the right of the toolbar holds "Saved Crawls…", "Save This
+Audit" and "Clear Audit…" (which asks before clearing). While a crawl runs, the
+Start / Quick Scan buttons are replaced by Pause / Stop.
+
+Sidebar sections other than Overview can be collapsed; the app remembers which
+ones you leave open (`sidebar_open_sections` in `settings.json`).
 
 ## SEO Rules Checked Per Page
 

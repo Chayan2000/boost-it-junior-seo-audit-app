@@ -17,7 +17,7 @@ def resource_path(relative_path):
 
 import customtkinter as ctk
 from boost_it import __version__
-from boost_it.ui.components.settings_dialog import SettingsDialog, load_settings
+from boost_it.ui.components.settings_dialog import SettingsDialog, load_settings, save_settings
 from boost_it.controllers.dashboard_controller import DashboardController
 from boost_it.repositories.log_repository import LogRepository
 
@@ -499,44 +499,52 @@ class App(ctk.CTk):
                         checkbox_height=16, border_width=1, corner_radius=4, fg_color=C["brand"],
                         checkmark_color="#111114",
                         hover_color=C["brand2"]).pack(side="left", padx=(0, 12))
-        self.start_btn = ctk.CTkButton(crawl_inner, text="Start Full Scan", font=("Segoe UI", 10, "bold"),
+        # ── Scan controls ─────────────────────────────────────────────────────
+        # One fixed slot: Start Full Scan + Quick Scan while idle, Pause + Stop while a
+        # crawl runs (swapped by _update_action_states). Swapping inside a dedicated
+        # frame keeps the controls in place; re-packing straight into crawl_inner would
+        # append them after the Audits button.
+        scan_slot = tk.Frame(crawl_inner, bg=C["input"])
+        scan_slot.pack(side="left")
+        self._idle_controls = tk.Frame(scan_slot, bg=C["input"])
+        self._running_controls = tk.Frame(scan_slot, bg=C["input"])
+        self.start_btn = ctk.CTkButton(self._idle_controls, text="Start Full Scan", font=("Segoe UI", 10, "bold"),
                                        fg_color=C["brand"], text_color="#111114", hover_color=C["brand2"],
                                        corner_radius=7, width=120, height=36, cursor="hand2", command=self._start_crawl)
         self.start_btn.pack(side="left", padx=(0, 8))
         # ── Quick Scan Button (Feature 4) ─────────────────────────────────────
         self.quick_scan_btn = ctk.CTkButton(
-            crawl_inner, text="⚡ Quick Scan", font=("Segoe UI", 9, "bold"),
+            self._idle_controls, text="⚡ Quick Scan", font=("Segoe UI", 10, "bold"),
             fg_color="#1C1C24", text_color="#F59E0B", hover_color="#27272A",
-            corner_radius=7, width=100, height=36, cursor="hand2",
+            corner_radius=7, width=110, height=36, cursor="hand2",
             command=self._quick_scan
         )
-        self.quick_scan_btn.pack(side="left", padx=(0, 8))
-        self.pause_btn = ctk.CTkButton(crawl_inner, text_color_disabled="#52525B", text="Pause", font=("Segoe UI", 10),
-                      fg_color=C["card2"], text_color=C["muted"], hover_color="#24242A",
-                      corner_radius=7, width=70, height=36, state="disabled", command=self._toggle_pause)
+        self.quick_scan_btn.pack(side="left")
+        self.pause_btn = ctk.CTkButton(self._running_controls, text_color_disabled="#52525B", text="Pause",
+                                       font=("Segoe UI", 10, "bold"), fg_color=C["card2"], text_color=C["text"],
+                                       hover_color="#24242A", corner_radius=7, width=120, height=36,
+                                       cursor="hand2", command=self._toggle_pause)
         self.pause_btn.pack(side="left", padx=(0, 8))
-        self.stop_btn = ctk.CTkButton(crawl_inner, text_color_disabled="#52525B", text="Stop", font=("Segoe UI", 10),
-                                      fg_color=C["card2"], text_color=C["muted"], hover_color="#24242A",
-                                      corner_radius=7, width=68, height=36, cursor="hand2", command=self._stop_crawl,
-                                      state="disabled")
+        self.stop_btn = ctk.CTkButton(self._running_controls, text_color_disabled="#52525B", text="Stop",
+                                      font=("Segoe UI", 10, "bold"), fg_color=C["brand"], text_color="#111114",
+                                      hover_color=C["brand2"], corner_radius=7, width=110, height=36,
+                                      cursor="hand2", command=self._stop_crawl)
         self.stop_btn.pack(side="left")
-        self.clear_btn = ctk.CTkButton(crawl_inner, text_color_disabled="#52525B", text="Clear Audit", font=("Segoe UI", 10),
-                                        fg_color=C["card2"], text_color=C["muted"], hover_color="#24242A",
-                                        corner_radius=7, width=84, height=36, cursor="hand2",
-                                        command=self._clear_audit, state="disabled")
-        self.clear_btn.pack(side="left", padx=(8, 0))
+        self._idle_controls.pack(side="left")
 
-        self.save_btn = ctk.CTkButton(crawl_inner, text_color_disabled="#52525B", text="Save", font=("Segoe UI", 10),
-                                        fg_color=C["card2"], text_color=C["muted"], hover_color="#24242A",
-                                        corner_radius=7, width=60, height=36, cursor="hand2",
-                                        command=self._save_audit, state="disabled")
-        self.save_btn.pack(side="left", padx=(8, 0))
-
-        self.load_btn = ctk.CTkButton(crawl_inner, text="Saved Crawls", font=("Segoe UI", 10),
-                                        fg_color=C["card2"], text_color=C["text"], hover_color="#24242A",
-                                        corner_radius=7, width=90, height=36, cursor="hand2",
-                                        command=self._show_saved_crawls, state="normal")
-        self.load_btn.pack(side="left", padx=(8, 0))
+        # ── Audits menu: Saved Crawls / Save / Clear, out of the main row ─────
+        self._audit_menu_btn = ctk.CTkButton(crawl_inner, text="Audits  ▾", font=("Segoe UI", 10),
+                                             fg_color=C["card2"], text_color=C["text"], hover_color="#24242A",
+                                             text_color_disabled="#52525B", corner_radius=7, width=96, height=36,
+                                             cursor="hand2",
+                                             command=lambda: self._popup_menu(self._audit_menu, self._audit_menu_btn, align_right=True))
+        self._audit_menu_btn.pack(side="left", padx=(12, 0))
+        self._audit_menu = self._make_menu()
+        self._audit_menu.add_command(label="Saved Crawls…", command=self._show_saved_crawls)
+        self._audit_menu.add_command(label="Save This Audit", command=self._save_audit)
+        self._audit_menu.add_separator()
+        self._audit_menu.add_command(label="Clear Audit…", command=self._confirm_clear_audit)
+        self._audit_menu_idx = {"load": 0, "save": 1, "clear": 3}
         self.progress_var = tk.DoubleVar(value=0)
         self.progress_bar = ctk.CTkProgressBar(crawlbar, variable=self.progress_var, height=3,
                                                progress_color=C["brand"], fg_color=C["input"])
@@ -561,48 +569,21 @@ class App(ctk.CTk):
 
         # Bottom divider + buttons (packed BEFORE nav so they stay pinned at bottom)
         tk.Frame(sidebar_col, bg=C["border"], height=1).pack(fill="x", side="bottom")
-        self._share_btn_sidebar = ctk.CTkButton(
-            sidebar_col, text="🎁 Share with Client (Zip)",
-            font=("Segoe UI", 9, "bold"),
-            fg_color="#4C1D95", text_color="#E9D5FF", hover_color="#5B21B6",
-            corner_radius=6, cursor="hand2", command=self._share_with_client,
-            state="disabled"
-        )
-        self._share_btn_sidebar.pack(fill="x", side="bottom", padx=10, pady=(0, 6))
-
-        self._report_btn_sidebar = ctk.CTkButton(
-            sidebar_col, text="📊 View HTML Report",
-            font=("Segoe UI", 9, "bold"),
-            fg_color="#1C1C24", text_color="#60A5FA", hover_color="#27272A",
-            corner_radius=6, cursor="hand2", command=self._generate_html_report,
-            state="disabled"
-        )
-        self._report_btn_sidebar.pack(fill="x", side="bottom", padx=10, pady=(4, 6))
-
-        self._pdf_btn_sidebar = ctk.CTkButton(
-            sidebar_col, text="📄 Save Report as PDF",
-            font=("Segoe UI", 9, "bold"),
-            fg_color="#1C1C24", text_color="#F472B6", hover_color="#27272A",
-            corner_radius=6, cursor="hand2", command=self._generate_pdf_report,
-            state="disabled"
-        )
-        self._pdf_btn_sidebar.pack(fill="x", side="bottom", padx=10, pady=(4, 2))
-
-        self._sitemap_btn_sidebar = ctk.CTkButton(
-            sidebar_col, text="🗺 Generate XML Sitemap",
-            font=("Segoe UI", 9),
-            fg_color="#1C1C24", text_color="#A7F3D0", hover_color="#27272A",
-            corner_radius=6, cursor="hand2", command=self._generate_sitemap,
-            state="disabled"
-        )
-        self._sitemap_btn_sidebar.pack(fill="x", side="bottom", padx=10, pady=(4, 2))
-
-        self._export_btn_sidebar = ctk.CTkButton(
-            sidebar_col, text="Export Audit Report",
-            font=("Segoe UI", 10, "bold"),
+        # One "Export & Share" button replaces the five stacked report buttons that used
+        # to take ~180px of sidebar height. The menu keeps their original wording.
+        self._export_menu_btn = ctk.CTkButton(
+            sidebar_col, text="Export & Share  ▴", font=("Segoe UI", 10, "bold"),
             fg_color=C["card2"], text_color=C["text"], hover_color="#24242A",
-            corner_radius=6, cursor="hand2", command=self._export_csv)
-        self._export_btn_sidebar.pack(fill="x", side="bottom", padx=10, pady=(4, 2))
+            text_color_disabled="#71717A", corner_radius=6, height=34, cursor="hand2", state="disabled",
+            command=lambda: self._popup_menu(self._export_menu, self._export_menu_btn, above=True))
+        self._export_menu_btn.pack(fill="x", side="bottom", padx=10, pady=10)
+        self._export_menu = self._make_menu()
+        self._export_menu.add_command(label="Export Audit Report (CSV / Excel)", command=self._export_csv)
+        self._export_menu.add_command(label="View HTML Report", command=self._generate_html_report)
+        self._export_menu.add_command(label="Save Report as PDF", command=self._generate_pdf_report)
+        self._export_menu.add_command(label="Generate XML Sitemap", command=self._generate_sitemap)
+        self._export_menu.add_separator()
+        self._export_menu.add_command(label="Share with Client (Zip)", command=self._share_with_client)
         tk.Frame(sidebar_col, bg=C["border"], height=1).pack(fill="x", side="bottom")
 
         # Scrollable area for nav items
@@ -616,22 +597,59 @@ class App(ctk.CTk):
         )
         nav_frame.pack(fill="both", expand=True)
 
-        # Section groupings
+        # Section groupings: (name, items, collapsible). Labels are keys into _frames,
+        # _badge_vars, TAB_COLUMNS and the queries, so display text changes go in NAV_LABELS.
         SIDEBAR_SECTIONS = [
-            ("Overview", [("\uE9D9", "Issues Dashboard"), ("\uE7C3", "All Pages"), ("\uE71C", "Issues Only"), ("\uE711", "Errors"), ("\uE7BA", "Warnings"), ("\uE946", "Notices")]),
-            ("Content Audit",  [("\uE8D2", "Meta"), ("\uE7B3", "Headings"), ("\uEB9F", "Images"), ("\uE71B", "Links"), ("\uE8AB", "Internal Links"), ("\uE774", "External Links")]),
-            ("Technical SEO", [("\uE713", "Technical"), ("\uE8B7", "Sitemaps"), ("\uE8C8", "Duplicates"), ("\uE81C", "Server Logs")]),
-            ("Agency Tools", [("\uE930", "Pre-Launch Checklist"), ("\uE81E", "Compare Environments")]),
+            ("Overview", [("\uE9D9", "Issues Dashboard"), ("\uE7C3", "All Pages"), ("\uE71C", "Issues Only"), ("\uE711", "Errors"), ("\uE7BA", "Warnings"), ("\uE946", "Notices")], False),
+            ("Content Audit",  [("\uE8D2", "Meta"), ("\uE7B3", "Headings"), ("\uEB9F", "Images"), ("\uE71B", "Links"), ("\uE8AB", "Internal Links"), ("\uE774", "External Links")], True),
+            ("Technical SEO", [("\uE713", "Technical"), ("\uE8B7", "Sitemaps"), ("\uE8C8", "Duplicates"), ("\uE81C", "Server Logs")], True),
+            ("Agency Tools", [("\uE930", "Pre-Launch Checklist"), ("\uE81E", "Compare Environments")], True),
         ]
 
-        self._sidebar_btns = {}
-        self._badge_vars   = {}
-        for section_name, items in SIDEBAR_SECTIONS:
-            tk.Label(nav_frame, text=section_name.upper(),
-                     font=("Segoe UI", 8, "bold"), bg=C["sidebar"], fg=C["muted"],
-                     anchor="w", padx=18).pack(fill="x", pady=(14, 4))
+        self._sidebar_btns  = {}
+        self._badge_vars    = {}
+        self._nav_sections  = {}   # section name -> {"body", "chevron", "collapsible"}
+        self._label_section = {}   # view label -> section name
+        for section_name, items, collapsible in SIDEBAR_SECTIONS:
+            sec = tk.Frame(nav_frame, bg=C["sidebar"])
+            sec.pack(fill="x")
+            hdr = tk.Frame(sec, bg=C["sidebar"], cursor="hand2" if collapsible else "")
+            hdr.pack(fill="x", pady=(12, 2))
+            title_lbl = tk.Label(hdr, text=section_name.upper(), font=("Segoe UI", 8, "bold"),
+                                 bg=C["sidebar"], fg=C["muted"], anchor="w", padx=18,
+                                 cursor="hand2" if collapsible else "")
+            title_lbl.pack(side="left", fill="x", expand=True)
+            # Body frame holds the items; collapsing forgets only the body, so the
+            # header keeps its place and re-packing the body lands right under it.
+            # (Named sec_body: `body` is the window's main body frame, used below.)
+            sec_body = tk.Frame(sec, bg=C["sidebar"])
+            sec_body.pack(fill="x")
             for icon, label in items:
-                self._make_sidebar_btn(nav_frame, icon, label)
+                self._make_sidebar_btn(sec_body, icon, label)
+                self._label_section[label] = section_name
+            chev = None
+            if collapsible:
+                chev = tk.Label(hdr, text="▾", font=("Segoe UI", 9), bg=C["sidebar"], fg=C["muted"],
+                                cursor="hand2")
+                chev.pack(side="right", padx=(0, 16))
+                for w in (hdr, title_lbl, chev):
+                    w.bind("<Button-1>", lambda e, n=section_name: self._toggle_section(n))
+                    w.bind("<Enter>", lambda e, t=title_lbl, c=chev: (t.config(fg=C["text"]), c.config(fg=C["text"])))
+                    w.bind("<Leave>", lambda e, t=title_lbl, c=chev: (t.config(fg=C["muted"]), c.config(fg=C["muted"])))
+            self._nav_sections[section_name] = {"body": sec_body, "chevron": chev, "collapsible": collapsible}
+        # Only Overview starts open, so every section heading fits on a 768px-high
+        # screen. Sections the user opens are remembered in settings.json; a section
+        # also opens by itself when one of its views is selected (_select_tab).
+        try:
+            remembered = set(load_settings().get("sidebar_open_sections") or [])
+        except Exception:
+            remembered = set()
+        for section_name, sec in self._nav_sections.items():
+            if sec["collapsible"]:
+                self._set_section_open(section_name, section_name in remembered)
+
+        self._has_audit = False
+        self._update_action_states()
 
         # ── MAIN CONTENT ──────────────────────────────────────────────────────
         content = tk.Frame(body, bg=C["bg"])
@@ -783,7 +801,7 @@ class App(ctk.CTk):
         self._issues_cards_rendered = False
         self._issues_fetching = False
         self._issues_token = 0
-        all_sidebar_items = [(icon, lbl) for _, items in SIDEBAR_SECTIONS for icon, lbl in items]
+        all_sidebar_items = [(icon, lbl) for _, items, _collapsible in SIDEBAR_SECTIONS for icon, lbl in items]
         for icon, label in all_sidebar_items:
             f = tk.Frame(container, bg=C["card"])
             self._frames[label] = f
@@ -815,7 +833,7 @@ class App(ctk.CTk):
         for n, (head, body_txt) in enumerate([
             ("Full scan", "Crawls up to the page Limit and Depth you set. Works on localhost and staging sites too."),
             ("Quick scan", "Audits just the page you entered - good for a fast check before a launch."),
-            ("Saved crawls", "Re-open an earlier audit from Saved Crawls without crawling again."),
+            ("Saved crawls", "Re-open an earlier audit from Audits ▾ > Saved Crawls without crawling again."),
         ], 1):
             row = tk.Frame(steps, bg=C["card"])
             row.pack(anchor="w", pady=4)
@@ -895,6 +913,102 @@ class App(ctk.CTk):
             lambda e, l=label, o=outer, f=frame, i=icon_lbl, n=name_lbl:
                 self._sb_restore(l, o, f, i, n))
 
+    # ── Sidebar sections ───────────────────────────────────────────────────────
+    def _set_section_open(self, name, is_open):
+        sec = getattr(self, "_nav_sections", {}).get(name)
+        if not sec or not sec["collapsible"]:
+            return
+        body = sec["body"]
+        if is_open and not body.winfo_manager():
+            body.pack(fill="x")
+        elif not is_open and body.winfo_manager():
+            body.pack_forget()
+        sec["chevron"].configure(text="▾" if is_open else "▸")
+
+    def _toggle_section(self, name):
+        sec = self._nav_sections.get(name)
+        if not sec:
+            return
+        self._set_section_open(name, not sec["body"].winfo_manager())
+        # Remember the user's choice for next launch.
+        try:
+            settings = load_settings()
+            settings["sidebar_open_sections"] = [
+                n for n, s_ in self._nav_sections.items()
+                if s_["collapsible"] and s_["body"].winfo_manager()]
+            save_settings(settings)
+        except Exception:
+            pass
+
+    # ── Toolbar / export menus ─────────────────────────────────────────────────
+    def _make_menu(self):
+        return tk.Menu(self, tearoff=0, bg="#18181C", fg="#FAFAFA",
+                       activebackground="#3F3F46", activeforeground="#FFFFFF",
+                       disabledforeground="#71717A", font=("Segoe UI", 10))
+
+    def _popup_menu(self, menu, anchor, above=False, align_right=False):
+        """Open `menu` under (or above) the button that owns it."""
+        try:
+            self.update_idletasks()
+            x = anchor.winfo_rootx()
+            if align_right:  # keep a menu on the far right of the toolbar on screen
+                x = anchor.winfo_rootx() + anchor.winfo_width() - menu.winfo_reqwidth()
+            y = (anchor.winfo_rooty() - menu.winfo_reqheight()) if above \
+                else (anchor.winfo_rooty() + anchor.winfo_height())
+            menu.tk_popup(x, y)
+        finally:
+            try:
+                menu.grab_release()
+            except Exception:
+                pass
+
+    def _confirm_clear_audit(self):
+        # The confirmation lives here, not in _clear_audit, so code and tests that
+        # clear programmatically are never blocked by a dialog.
+        if messagebox.askyesno("Clear audit?",
+                               "This removes the current crawl results from the app.\n\n"
+                               "Audits you saved with \"Save This Audit\" are not affected.\n\n"
+                               "Clear the current audit?", icon="warning"):
+            self._clear_audit()
+
+    def _update_action_states(self):
+        """The single place that decides which actions are available.
+
+        Driven by two facts: is a crawl running (_is_crawl) and is there a finished or
+        loaded audit to act on (_has_audit).
+        """
+        if not hasattr(self, "_audit_menu") or not hasattr(self, "_export_menu"):
+            return
+        running = bool(getattr(self, "_is_crawl", False))
+        has_audit = bool(getattr(self, "_has_audit", False)) and not running
+
+        if running:
+            if self._idle_controls.winfo_manager():
+                self._idle_controls.pack_forget()
+            if not self._running_controls.winfo_manager():
+                self._running_controls.pack(side="left")
+        else:
+            if self._running_controls.winfo_manager():
+                self._running_controls.pack_forget()
+            if not self._idle_controls.winfo_manager():
+                self._idle_controls.pack(side="left")
+        idle_state = "disabled" if running else "normal"
+        self.start_btn.configure(state=idle_state)
+        self.quick_scan_btn.configure(state=idle_state)
+
+        audit_state = "normal" if has_audit else "disabled"
+        self._audit_menu.entryconfigure(self._audit_menu_idx["load"], state=idle_state)
+        self._audit_menu.entryconfigure(self._audit_menu_idx["save"], state=audit_state)
+        self._audit_menu.entryconfigure(self._audit_menu_idx["clear"], state=audit_state)
+        self._audit_menu_btn.configure(state=idle_state)
+        for i in range(self._export_menu.index("end") + 1):
+            if self._export_menu.type(i) != "separator":
+                self._export_menu.entryconfigure(i, state=audit_state)
+        self._export_menu_btn.configure(state=audit_state)
+
+    # Called by the database-error path in _start_crawl (was referenced but never defined).
+    _update_start_button_state = _update_action_states
+
     def _sb_restore(self, label, outer, frame, icon_lbl, name_lbl):
         is_active = label == self._active
         bg = "#27272A" if is_active else C["sidebar"]
@@ -942,6 +1056,9 @@ class App(ctk.CTk):
                 accent_bar.pack(side="left", fill="y")
             else:
                 accent_bar.pack_forget()
+        # Stat cards and the noindex banner jump straight to views like Technical SEO;
+        # make sure the selected item is visible even if its section was collapsed.
+        self._set_section_open(getattr(self, "_label_section", {}).get(label), True)
         for lbl, f in self._frames.items(): f.place_forget()
         self._frames[label].place(relx=0, rely=0, relwidth=1, relheight=1)
         self._sync_empty_state()
@@ -1481,6 +1598,7 @@ class App(ctk.CTk):
 
         url = _with_scheme(self.url_var.get())
         if not re.match(r"^https?://", url, re.IGNORECASE):
+            self._abort_quick_scan()
             messagebox.showerror("Error", "Please enter a valid website address.")
             return
         # Show the address actually being crawled, so an added http:// or https:// is visible.
@@ -1490,7 +1608,6 @@ class App(ctk.CTk):
         self._is_crawl = True
         self._is_paused = False
         self._hide_noindex_banner()
-        self.pause_btn.configure(text="Pause", state="normal")
         
         self._issues_data_cache = None
         self._issues_cache_valid = False
@@ -1521,6 +1638,10 @@ class App(ctk.CTk):
             else:
                 messagebox.showerror("Database Error", "Could not initialize the local database file. Please ensure you have enough disk space and write permissions.")
             self.db_engine = None
+            # Nothing started: undo the "crawling" state set above.
+            self._is_crawl = False
+            self._has_audit = False
+            self._abort_quick_scan()
             self._update_start_button_state()
             return
         while not self.ui_queue.empty():
@@ -1539,14 +1660,11 @@ class App(ctk.CTk):
         self.badge_counts = {k: 0 for k in self.badge_counts}
         
         for tree in self._trees.values(): tree.delete(*tree.get_children())
-        self.start_btn.configure(state="disabled", fg_color="#24242A", text_color="#71717A")
-        self.quick_scan_btn.configure(state="disabled")
-        self.stop_btn.configure(state="normal", fg_color=C["brand"], text_color="#111114", hover_color=C["brand2"])
-        self._export_btn_sidebar.configure(state="disabled", fg_color="#18181C", text_color="#71717A")
-        self._report_btn_sidebar.configure(state="disabled")
-        self._pdf_btn_sidebar.configure(state="disabled")
-        self._sitemap_btn_sidebar.configure(state="disabled")
-        self.clear_btn.configure(state="disabled", fg_color=C["card2"], text_color=C["muted"], hover_color="#24242A")
+        self.pause_btn.configure(text="Pause", state="normal", fg_color=C["card2"], text_color=C["text"])
+        self.stop_btn.configure(text="Stop", state="normal", fg_color=C["brand"], text_color="#111114",
+                                hover_color=C["brand2"])
+        self._has_audit = False
+        self._update_action_states()   # shows Pause / Stop, disables the menus
         # Clear health score badge
         self._health_score_var.set("")
         self._health_score_lbl.configure(bg=C["sidebar"], fg="#71717A")
@@ -1752,10 +1870,9 @@ class App(ctk.CTk):
             self.status_var.set(f"  Audit loaded successfully.")
             # Compute health score for loaded audit
             self.after(1200, self._update_health_score)
-            # Enable report/export buttons
-            self._report_btn_sidebar.configure(state="normal")
-            self._pdf_btn_sidebar.configure(state="normal")
-            self._sitemap_btn_sidebar.configure(state="normal")
+            # Enable Save / Clear and the Export & Share menu for the loaded audit
+            self._has_audit = True
+            self._update_action_states()
             
         except Exception as e:
             self.status_var.set(f"  Error loading audit: {e}")
@@ -1774,7 +1891,7 @@ class App(ctk.CTk):
             # Resume
             resume_crawl()
             self._is_paused = False
-            self.pause_btn.configure(text="Pause", fg_color=C["card2"], text_color=C["muted"])
+            self.pause_btn.configure(text="Pause", fg_color=C["card2"], text_color=C["text"])
             self.prog_label.config(text=self.prog_label.cget("text").replace(" [PAUSED]", ""))
         else:
             # Pause
@@ -1839,16 +1956,8 @@ class App(ctk.CTk):
             var.set("")
 
         # Reset button states
-        self.start_btn.configure(state="normal", fg_color=C["brand"], text_color="#111114")
-        self.quick_scan_btn.configure(state="normal")
-        self.stop_btn.configure(state="disabled", fg_color="#24242A", text_color="#71717A",
-                                hover_color="#303036", text="Stop")
-        self._export_btn_sidebar.configure(state="disabled", fg_color="#18181C", text_color="#71717A")
-        self._report_btn_sidebar.configure(state="disabled")
-        self._pdf_btn_sidebar.configure(state="disabled")
-        self._sitemap_btn_sidebar.configure(state="disabled")
-        self.clear_btn.configure(state="disabled", fg_color=C["card2"], text_color=C["muted"],
-                                 hover_color="#24242A")
+        self._has_audit = False
+        self._update_action_states()
         # Reset health score badge
         self._health_score_var.set("")
         self._health_score_lbl.configure(bg=C["sidebar"], fg="#71717A")
@@ -1875,17 +1984,8 @@ class App(ctk.CTk):
         self._is_crawl = False
         self._is_paused = False
         self._restore_quick_scan_limits()
-        self.start_btn.configure(state="normal", fg_color=C["brand"], text_color="#111114")
-        self.quick_scan_btn.configure(state="normal")
-        self.stop_btn.configure(state="disabled", fg_color="#24242A", text_color="#71717A", hover_color="#303036", text="Stop")
-        self.pause_btn.configure(state="disabled", fg_color="#18181C", text_color="#71717A", text="Pause")
-        self._export_btn_sidebar.configure(state="normal", fg_color=C["card2"], text_color=C["text"])
-        self._report_btn_sidebar.configure(state="normal")  # Enable Generate Report
-        self._share_btn_sidebar.configure(state="normal")
-        self._pdf_btn_sidebar.configure(state="normal")
-        self._sitemap_btn_sidebar.configure(state="normal")
-        self.clear_btn.configure(state="normal", fg_color="#27272A", text_color=C["text"], hover_color="#3F3F46")
-        self.save_btn.configure(state="normal", fg_color="#27272A", text_color=C["text"], hover_color="#3F3F46")
+        self._has_audit = True
+        self._update_action_states()   # back to Start / Quick Scan, enables the menus
         self.progress_var.set(100)
         self.prog_pct_var.set("100%")
         word = "Stopped after" if stopped else "Complete —"
@@ -3973,6 +4073,13 @@ footer {{ padding: 30px; text-align: center; color: var(--muted); font-size: 0.9
         self._is_quick_scan = True
         self.prog_label.config(text="Quick Scan Mode — top 50 pages", fg="#F59E0B")
         self._start_crawl()
+
+    def _abort_quick_scan(self):
+        """A quick scan that never started must not leave Pages=50 / Depth=2 behind."""
+        if getattr(self, "_is_quick_scan", False):
+            self._restore_quick_scan_limits()
+            self._is_quick_scan = False
+            self.prog_label.config(text="Ready", fg=C["muted"])
 
     def _restore_quick_scan_limits(self):
         """Undo _quick_scan's temporary limit override."""
