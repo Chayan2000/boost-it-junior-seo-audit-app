@@ -206,6 +206,24 @@ def _fmt(val):
     if isinstance(val, bool): return "Yes" if val else "No"
     return str(val) if val is not None else ""
 
+
+def _plural(n, word, plural=None):
+    """'1 page', '2 pages', '1,200 pages' — avoids '1 pages' / '1 errors' in the UI."""
+    try:
+        n_txt = f"{int(n):,}"
+        one = int(n) == 1
+    except (TypeError, ValueError):
+        n_txt, one = str(n), False
+    return f"{n_txt} {word if one else (plural or word + 's')}"
+
+
+# Severity pill shown on each Issues & Overview card: (label, background, foreground).
+SEVERITY_PILLS = {
+    "Error":   ("ERROR",   C["row_err"],  "#FCA5A5"),
+    "Warning": ("WARNING", C["row_warn"], "#FCD34D"),
+    "Notice":  ("NOTICE",  C["row_info"], C["muted"]),
+}
+
 class App(ctk.CTk):
     def __init__(self):
         super().__init__()
@@ -419,15 +437,15 @@ class App(ctk.CTk):
         crawlbar.pack_propagate(False)
         crawl_inner = tk.Frame(crawlbar, bg=C["input"])
         crawl_inner.pack(fill="x", padx=10, pady=10)
-        tk.Label(crawl_inner, text="https://", font=("Cascadia Mono", 9, "bold"),
-                 bg=C["input"], fg="#F4F4F5", padx=12, pady=10).pack(side="left")
+        # No fixed "https://" label in front of the box: it read as "https:// https://site.com"
+        # once a full address was pasted. _start_crawl() still adds https:// when no scheme is typed.
         self.url_var = tk.StringVar(value="")
         url_e = ctk.CTkEntry(crawl_inner, textvariable=self.url_var, placeholder_text="example.com", placeholder_text_color="#8B8B95",
                              font=("Cascadia Mono", 9), fg_color=C["input"], text_color=C["text"],
                              border_color=C["border"], border_width=1, height=36, corner_radius=0, width=160)
-        url_e.pack(side="left", fill="x", expand=True, padx=(0, 8))
+        url_e.pack(side="left", fill="x", expand=True, padx=(4, 8))
         url_e.bind("<Return>", lambda e: self._start_crawl())
-        self._attach_hint(url_e, self.url_var, "example.com  (or localhost:8000)")
+        self._attach_hint(url_e, self.url_var, "Website address, e.g. example.com or https://example.com")
         tk.Label(crawl_inner, text="Pages:", font=("Segoe UI", 9), bg=C["input"], fg=C["muted"]).pack(side="left")
         self.max_pages_var = tk.StringVar(value="200")
         ctk.CTkEntry(crawl_inner, textvariable=self.max_pages_var, width=64, height=36,
@@ -780,7 +798,7 @@ class App(ctk.CTk):
                  font=("Segoe UI", 8), bg=C["sidebar"], fg=C["muted"],
                  anchor="w").pack(side="left", fill="x", padx=8)
         tk.Label(statusbar,
-                 text="Boost It Junior v2.4",
+                 text=f"Boost It Junior v{__version__}",
                  font=("Segoe UI", 8), bg=C["sidebar"],
                  fg=C["muted"]).pack(side="right", padx=12)
         # Live crawl progress / result summary (single place; previously also in the toolbar)
@@ -1319,7 +1337,7 @@ class App(ctk.CTk):
             
         try:
             export_records_to_csv(fp, headers, rows)
-            messagebox.showinfo("Success", f"Exported {len(rows)} URLs successfully.")
+            messagebox.showinfo("Success", f"Exported {_plural(len(rows), 'URL')} successfully.")
         except Exception as e:
             messagebox.showerror("Export Error", "An unexpected error occurred while exporting the file. Please ensure you have write permissions.")
 
@@ -1393,7 +1411,7 @@ class App(ctk.CTk):
                 self.progress_bar.set(pct / 100.0)
                 self.prog_pct_var.set(f"{pct:.0f}%")
                 self.prog_label.config(
-                    text=f"Crawled {crawled}  ·  Queued {queued}  ·  {self.stat_errors + self.stat_warnings + self.stat_notices} issues")
+                    text=f"Crawled {crawled}  ·  Queued {queued}  ·  {_plural(self.stat_errors + self.stat_warnings + self.stat_notices, 'issue')}")
                 updates = True
             count += 1
             
@@ -1834,17 +1852,23 @@ class App(ctk.CTk):
         self.progress_var.set(100)
         self.prog_pct_var.set("100%")
         word = "Stopped after" if stopped else "Complete —"
-        msg = f"{word} {total} pages  ·  {self.stat_errors + self.stat_warnings + self.stat_notices} issues found"
+        msg = f"{word} {_plural(total, 'page')}  ·  {_plural(self.stat_errors + self.stat_warnings + self.stat_notices, 'issue')} found"
         self.prog_label.config(text=msg, fg=C["success"])
         self.status_var.set("  Finalizing results...")
         # Update topbar pages label
         self._topbar_pages_var.set("")
+        unreachable = [False]  # set by _bg_flush, read by _on_flushed
 
         def _bg_flush():
             # Ensure all batch writes are flushed and visible to the read connection
             if self.db_engine:
                 try:
                     self.db_engine.stop_and_flush()
+                    try:
+                        from boost_it.repositories.page_repository import PageRepository
+                        unreachable[0] = PageRepository(self.db_engine).site_was_unreachable()
+                    except Exception as exc:
+                        print("Reachability check error:", exc)
                     if hasattr(self.db_engine, "sync_cross_page_issues"):
                         self.db_engine.sync_cross_page_issues()
                     # Cross-page validators. These existed but were never called,
@@ -1887,7 +1911,14 @@ class App(ctk.CTk):
             self._run_on_ui_thread(_on_flushed)
 
         def _on_flushed():
-            self.status_var.set("  Audit complete. Open Issues & Overview for the fix list.")
+            site_unreachable = unreachable[0] and not stopped
+            if site_unreachable:
+                # Every request failed (DNS, refused, timeout, SSL). Don't present this
+                # as a finished audit with a 0/100 score; tell the user what happened.
+                self.status_var.set("  Couldn't reach this site. Check the address and your connection, then try again.")
+                self.prog_label.config(text="Site unreachable — no pages could be loaded", fg=C["muted"])
+            else:
+                self.status_var.set("  Audit complete. Open Issues & Overview for the fix list.")
             # Invalidate dashboard cache
             self._issues_data_cache = None
             self._issues_cache_valid = False
@@ -1902,6 +1933,23 @@ class App(ctk.CTk):
             # ── Feature 1: Compute & display Site Health Score ─────────────────
             # Reads its own aggregate, so it no longer races the async badge worker.
             self._update_health_score()
+            if site_unreachable:
+                # A 0/100 "No Data" score reads as "your site is terrible"; it was never reached.
+                self._health_score_var.set("  Site unreachable  ")
+                self._health_score_lbl.configure(bg="#3F3F46", fg="#FFFFFF")
+                self._is_quick_scan = False
+                messagebox.showwarning(
+                    "Couldn't reach this site",
+                    "None of the pages could be loaded, so there is nothing to audit.\n\n"
+                    "Check that:\n"
+                    "  • the address is spelled correctly\n"
+                    "  • the site is online and opens in your browser\n"
+                    "  • your internet connection or VPN is working\n\n"
+                    "Local or staging site? Make sure its server is running, and try "
+                    "http:// instead of https://. For self-signed certificates, untick "
+                    "\"Verify SSL certificates\" in Settings > Network.",
+                )
+                return
             # ── Feature 2: Noindex Warning (only on fresh crawl, not on load) ──
             if not stopped and not getattr(self, "_is_quick_scan", False):
                 self.after(800, self._check_noindex_alert)
@@ -1961,7 +2009,7 @@ class App(ctk.CTk):
                                 summary = repo.get_status_code_summary()
                                 if any(summary.values()):
                                     self._status_counts_var.set(
-                                        f"{summary['ok']} OK  \u00b7  {summary['redir']} redirects  \u00b7  {summary['err']} errors"
+                                        f"{summary['ok']:,} OK  \u00b7  {_plural(summary['redir'], 'redirect')}  \u00b7  {_plural(summary['err'], 'error')}"
                                     )
                         if threading.current_thread() is threading.main_thread():
                             _apply_counts()
@@ -2040,7 +2088,7 @@ class App(ctk.CTk):
                         summary = repo.get_status_code_summary()
                         if any(summary.values()):
                             self._status_counts_var.set(
-                                f"{summary['ok']} OK  \u00b7  {summary['redir']} redirects  \u00b7  {summary['err']} errors"
+                                f"{summary['ok']:,} OK  \u00b7  {_plural(summary['redir'], 'redirect')}  \u00b7  {_plural(summary['err'], 'error')}"
                             )
                     except Exception:
                         pass
@@ -2117,7 +2165,7 @@ class App(ctk.CTk):
                             tag = "alt"
                     tree.insert("", "end", text="☐", values=vals, tags=(tag,))
                 n = len(rows)
-                self._row_count_var.set(f"  ({n}{'+' if n==1000 else ''} rows)")
+                self._row_count_var.set(f"  ({n}+ rows)" if n == 1000 else f"  ({_plural(n, 'row')})")
             except Exception as e:
                 print("SEARCH QUERY ERROR (sync):", e)
             return
@@ -2146,9 +2194,9 @@ class App(ctk.CTk):
                 n = len(rows)
                 if total and total > n:
                     self._row_count_var.set(
-                        f"  ({n:,} of {total:,} rows shown — export for the rest)")
+                        f"  ({n:,} of {_plural(total, 'row')} shown — export for the rest)")
                 else:
-                    self._row_count_var.set(f"  ({n:,} rows)")
+                    self._row_count_var.set(f"  ({_plural(n, 'row')})")
 
         def _bg_search():
             try:
@@ -2346,37 +2394,35 @@ class App(ctk.CTk):
         cat = self._active_issue_cat
         sev = self._active_issue_sev
 
+        def _matches(item):
+            return ((cat == "All" or item["cat"] == cat)
+                    and (sev is None or item["sev"] == sev)
+                    and (not q or q in item["text"].lower()))
+
+        # pack() appends to the end of the scroll frame, so headers and cards must be
+        # re-packed together, group by group. Packing the cards first and the headers
+        # afterwards (as this used to) put every "ERRORS / WARNINGS / NOTICES" heading
+        # below all of the cards, leaving the cards with no severity grouping at all.
         for item in self._issue_cards_data:
-            frame = item["frame"]
-            item_sev = item["sev"]
-            item_cat = item["cat"]
-            item_text = item["text"].lower()
-
-            match_cat = (cat == "All" or item_cat == cat)
-            match_sev = (sev is None or item_sev == sev)
-            match_q = (not q or q in item_text)
-
-            if match_cat and match_sev and match_q:
-                frame.pack(fill="x", pady=3)
-            else:
-                frame.pack_forget()
-
+            item["frame"].pack_forget()
         for grp in self._issue_group_headers.values():
-            vis_count = sum(1 for item in self._issue_cards_data if item["sev"] == grp["sev"] and item["frame"].winfo_manager() == "pack")
+            grp["header"].pack_forget()
+            if grp.get("empty_frame"):
+                grp["empty_frame"].pack_forget()
+
+        for grp in self._issue_group_headers.values():  # dict order = Error, Warning, Notice
+            visible = [item for item in self._issue_cards_data
+                       if item.get("group", item["sev"]) == grp["sev"] and _matches(item)]
             empty_frame = grp.get("empty_frame")
-            if vis_count > 0:
+            if visible:
                 grp["header"].pack(fill="x", pady=(14, 4))
-                grp["label"].configure(text=f"{grp['title']} ({vis_count})")
-                if empty_frame:
-                    empty_frame.pack_forget()
+                grp["label"].configure(text=f"{grp['title']} ({len(visible)})")
+                for item in visible:
+                    item["frame"].pack(fill="x", pady=3)
             elif empty_frame and (sev is None or sev == grp["sev"]) and (cat == "All") and (not q):
                 grp["header"].pack(fill="x", pady=(14, 4))
                 grp["label"].configure(text=f"{grp['title']} (0)")
                 empty_frame.pack(fill="x", pady=3)
-            else:
-                grp["header"].pack_forget()
-                if empty_frame:
-                    empty_frame.pack_forget()
 
     def _create_issue_card(self, parent, itm, color=None):
         outer = tk.Frame(parent, bg=C["card"], highlightthickness=1, highlightbackground=C["border"])
@@ -2385,15 +2431,23 @@ class App(ctk.CTk):
         top_row = tk.Frame(outer, bg=C["card"])
         top_row.pack(fill="x", padx=14, pady=10)
 
-        left_f = tk.Frame(top_row, bg=C["card"])
-        left_f.pack(side="left", fill="x", expand=True)
+        left_f = tk.Frame(top_row, bg=C["card"])  # packed after right_f, see below
 
         title_f = tk.Frame(left_f, bg=C["card"])
         title_f.pack(fill="x", anchor="w")
 
+        # Severity pill, so a card reads as Error / Warning / Notice on its own (unknown
+        # severities are grouped under Notices by the controller, so fall back to that).
+        _pill_text, _pill_bg, _pill_fg = SEVERITY_PILLS.get(itm.get("sev"), SEVERITY_PILLS["Notice"])
+        sev_pill = tk.Label(title_f, text=_pill_text, font=("Segoe UI", 7, "bold"),
+                            bg=_pill_bg, fg=_pill_fg, padx=6, pady=1, cursor="hand2")
+        sev_pill.pack(side="left", padx=(0, 8))
+
         _n = itm['count']
-        tk.Label(title_f, text=f"{_n} page{'' if _n == 1 else 's'}", font=("Segoe UI", 10, "bold"), bg=C["card"], fg=C["text"]).pack(side="left")
-        tk.Label(title_f, text=f"  {itm['title']}", font=("Segoe UI", 10, "bold"), bg=C["card"], fg=C["text"]).pack(side="left")
+        tk.Label(title_f, text=_plural(_n, "page"), font=("Segoe UI", 10, "bold"), bg=C["card"], fg=C["text"]).pack(side="left")
+        # anchor="w" so a long title is cut at its end on narrow panels, not on both sides.
+        tk.Label(title_f, text=itm['title'], font=("Segoe UI", 10, "bold"), bg=C["card"], fg=C["text"],
+                 anchor="w").pack(side="left", padx=(8, 0))
         tk.Label(title_f, text=f"  [{itm['cat']}]", font=("Segoe UI", 8), bg=C["card"], fg=C["muted"]).pack(side="left", padx=(4, 0))
 
         # Lazy "How to fix" guide frame
@@ -2438,7 +2492,11 @@ class App(ctk.CTk):
         howto_lbl.bind("<Button-1>", _toggle_howto)
 
         right_f = tk.Frame(top_row, bg=C["card"])
+        # Pack the buttons before the title block: pack() hands out space in packing
+        # order, so a long title (now with a severity pill) can no longer squeeze
+        # "Export" / "View URLs" off the right edge of the card.
         right_f.pack(side="right")
+        left_f.pack(side="left", fill="x", expand=True)
 
         ctk.CTkButton(right_f, text="Export", font=("Segoe UI", 9), height=24, width=50,
                       fg_color=C["card2"], text_color=C["text"], hover_color="#24242A",
@@ -2449,7 +2507,7 @@ class App(ctk.CTk):
                 self._populate_issues_table(itm)
                 
         # Bind clicking anywhere on the card to _jump
-        for widget in [outer, top_row, left_f, title_f]:
+        for widget in [outer, top_row, left_f, title_f, sev_pill]:
             widget.bind("<Button-1>", _jump)
             widget.configure(cursor="hand2")
 
@@ -2555,12 +2613,14 @@ class App(ctk.CTk):
             gh_lbl = tk.Label(gh, text=f"{title} ({len(items)})",
                               font=("Segoe UI", 11, "bold"), bg=C["bg"], fg=color)
             gh_lbl.pack(side="left")
-            tk.Label(gh, text=f"  —  {desc}", font=("Segoe UI", 9), bg=C["bg"], fg=C["muted"]).pack(side="left")
+            gh_desc = tk.Label(gh, text=f"  —  {desc}", font=("Segoe UI", 9), bg=C["bg"], fg=C["muted"], anchor="w")
             
             if items:
                 ctk.CTkButton(gh, text="Export CSV", font=("Segoe UI", 9), height=22, width=60,
                               fg_color=C["card2"], text_color=C["text"], hover_color="#24242A",
                               command=lambda s=sev_key: self._export_dashboard_section(s, is_severity=True)).pack(side="right", padx=(10, 0))
+            # Description last, so it is the part that gets cut off on narrow panels, not the button.
+            gh_desc.pack(side="left")
 
             empty_card = None
             if not items:
@@ -2579,21 +2639,22 @@ class App(ctk.CTk):
             }
 
             for itm in items:
-                flat_items.append((itm, color))
+                flat_items.append((itm, color, sev_key))
 
-        def _render_item(itm, color):
+        def _render_item(itm, color, group):
             card = self._create_issue_card(self._issues_scroll, itm, color)
             card.pack_forget()
             self._issue_cards_data.append({
                 "frame": card,
                 "sev": itm["sev"],
+                "group": group,  # the severity heading this card is listed under
                 "cat": itm["cat"],
                 "text": f"{itm['title']} {itm['cat']} {itm['count']}"
             })
 
         if not async_chunk:
-            for itm, color in flat_items:
-                _render_item(itm, color)
+            for itm, color, group in flat_items:
+                _render_item(itm, color, group)
             self._issues_cards_rendered = True
             self._filter_issue_cards()
             if hasattr(self, "_auto_select_first_issue"): self._auto_select_first_issue()
@@ -2604,8 +2665,8 @@ class App(ctk.CTk):
                 return
             end = min(start + 4, len(flat_items))
             for i in range(start, end):
-                itm, color = flat_items[i]
-                _render_item(itm, color)
+                itm, color, group = flat_items[i]
+                _render_item(itm, color, group)
             
             if end < len(flat_items):
                 self.after(5, _chunk_render, end)
@@ -3162,7 +3223,7 @@ class App(ctk.CTk):
         self.clipboard_clear()
         self.clipboard_append("\n".join(urls))
         self.update()
-        messagebox.showinfo("Copied", f"Copied {len(urls)} URLs to clipboard.")
+        messagebox.showinfo("Copied", f"Copied {_plural(len(urls), 'URL')} to clipboard.")
 
     def _export_checked_rows(self, tree, iids):
         tab = getattr(self, "_active", "Selected")
@@ -3177,7 +3238,7 @@ class App(ctk.CTk):
         headers = [tree.heading(col)["text"] for col in tree["columns"]]
         rows = [tree.item(iid, "values") for iid in iids]
         export_records_to_csv(fp, headers, rows)
-        messagebox.showinfo("Success", f"Exported {len(rows)} selected rows successfully.")
+        messagebox.showinfo("Success", f"Exported {_plural(len(rows), 'selected row')} successfully.")
 
     def _open_detail(self, tree, event=None):
         sel = tree.selection()
@@ -3664,8 +3725,8 @@ footer {{ padding: 30px; text-align: center; color: var(--muted); font-size: 0.9
                     "No URLs qualified.\n\nOnly 2xx, indexable, self-canonical HTML pages "
                     "that are not orphaned are included.")
             else:
-                messagebox.showinfo("Sitemap", f"Wrote {count:,} URLs to\n{fp}")
-            self.status_var.set(f"  Sitemap saved: {fp} ({count:,} URLs)")
+                messagebox.showinfo("Sitemap", f"Wrote {_plural(count, 'URL')} to\n{fp}")
+            self.status_var.set(f"  Sitemap saved: {fp} ({_plural(count, 'URL')})")
         except Exception as e:
             messagebox.showerror("Sitemap Error", f"Could not write the sitemap:\n{e}")
 

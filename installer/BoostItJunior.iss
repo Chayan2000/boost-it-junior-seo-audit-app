@@ -9,7 +9,8 @@
 ; Keep AppId unchanged between releases so new versions upgrade in place.
 
 #define MyAppName "Boost It Junior SEO Audit Tool"
-#define MyAppVersion "2.4"
+; Must match __version__ in boost_it/__init__.py (shown in the app header and footer).
+#define MyAppVersion "2.5.0"
 #define MyAppPublisher "Boost It Junior"
 #define MyAppURL "https://boostitjunior.in"
 #define MyAppExeName "Boost It Junior.exe"
@@ -39,7 +40,7 @@ UninstallDisplayName={#MyAppName}
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
-VersionInfoVersion={#MyAppVersion}.0.0
+VersionInfoVersion={#MyAppVersion}.0
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoDescription={#MyAppName} Setup
 VersionInfoProductName={#MyAppName}

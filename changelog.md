@@ -1,6 +1,25 @@
-# Changelog — Boost It Local SEO Audit Tool
+# Changelog — Boost It Junior SEO Audit Tool
 
-All notable changes, bug fixes, reliability improvements, and architectural refactorings for the **Boost It Local** Python/Tkinter SEO Audit Tool (v2.0) are documented in this changelog.
+All notable changes, bug fixes, reliability improvements, and architectural refactorings for the **Boost It Junior** Python/Tkinter SEO Audit Tool (formerly "Boost It Local") are documented in this changelog.
+
+The current version is set in `boost_it/__init__.py` (`__version__`). Keep `MyAppVersion` in `installer/BoostItJunior.iss` in step with it.
+
+---
+
+## [Unreleased] — usability quick wins
+
+### Fixed
+- **Issues & Overview lost its severity grouping.** The "ERRORS / WARNINGS / NOTICES" headings were packed after every card, so they all sat at the bottom of the list. Headings and cards are now re-packed group by group, and every card carries an ERROR / WARNING / NOTICE pill.
+- **An unreachable site was reported as "Audit complete".** When no page gets an HTTP response (wrong address, site down, DNS/SSL/connection failure) the app now says "Couldn't reach this site", explains what to check, and shows "Site unreachable" instead of a 0/100 score.
+- **Version mismatch.** The status bar showed "v2.4" while the header showed v2.5.0; it now reads the version from `__version__`. The installer version is now 2.5.0.
+- **Plurals.** "1 pages", "1 errors", "1 rows", "1 redirects" and similar counts now read correctly.
+- **URL box.** Removed the fixed "https://" label in front of the address box, which read as "https:// https://site.com" after pasting a full address. `https://` is still added automatically when no scheme is typed.
+
+---
+
+## [2.1.0 – 2.5.0]
+
+Releases 2.1 to 2.5 shipped without changelog entries; their changes were not recorded here.
 
 ---
 

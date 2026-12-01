@@ -192,6 +192,25 @@ class PageRepository:
             print("PageRepository.get_status_code_summary ERROR:", e)
             return {"ok": 0, "redir": 0, "err": 0}
 
+    def site_was_unreachable(self) -> bool:
+        """True when the crawl stored pages but not one of them got an HTTP response.
+
+        status_code 0 means the request itself failed (DNS, refused connection,
+        timeout, SSL error). If every page is 0 the site was never reached, and the
+        audit should say so instead of reporting a normal "complete" result.
+        """
+        try:
+            conn = self.db.get_connection()
+            cur = conn.cursor()
+            cur.execute("""
+                SELECT COUNT(*), COUNT(*) FILTER (WHERE status_code > 0) FROM pages
+            """)
+            row = cur.fetchone()
+            return bool(row and (row[0] or 0) > 0 and (row[1] or 0) == 0)
+        except Exception as e:
+            print("PageRepository.site_was_unreachable ERROR:", e)
+            return False
+
     def has_pages_table(self) -> bool:
         try:
             conn = self.db.get_connection()
