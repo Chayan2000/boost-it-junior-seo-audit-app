@@ -94,6 +94,57 @@ class TestTooltipWidget(unittest.TestCase):
         tip.hide()
         self.assertIsNone(tip._after_id)
 
+    # ── Stuck tooltips on Windows (v2.5.2) ─────────────────────────────────
+    # On Windows, CustomTkinter entries/checkboxes never delivered a <Leave> to the
+    # tooltip, so tips stayed open and piled up. These tests do not rely on
+    # <Leave> at all: they move the real pointer and run the watchdog directly.
+
+    def _warp(self, x, y):
+        self.root.event_generate("<Motion>", warp=True, x=x, y=y)
+        self.root.update()
+
+    def test_watchdog_closes_tip_without_any_leave_event(self):
+        tip = Tooltip(self.btn, "x")
+        self._warp(self.btn.winfo_x() + 3, self.btn.winfo_y() + 3)
+        tip.show()
+        tip._watch()
+        self.assertTrue(tip.visible, "pointer still over the widget: keep the tip")
+        self._warp(390, 190)                    # far from the label
+        tip._watch()                            # the periodic check, no <Leave> needed
+        self.assertFalse(tip.visible)
+        self.assertEqual(_tip_windows(self.root), [])
+
+    def test_pending_tip_is_dropped_if_pointer_left(self):
+        tip = Tooltip(self.btn, "x", delay=10)
+        self._warp(self.btn.winfo_x() + 3, self.btn.winfo_y() + 3)
+        tip._on_enter()
+        self._warp(390, 190)
+        tip._show_if_hovered()                  # the delayed callback
+        self.assertFalse(tip.visible)
+
+    def test_only_one_tip_open_at_a_time(self):
+        other = tk.Label(self.root, text="other")
+        other.pack()
+        self.root.update()
+        a, b = Tooltip(self.btn, "first"), Tooltip(other, "second")
+        a.show()
+        b.show()
+        self.assertFalse(a.visible)
+        self.assertTrue(b.visible)
+        self.assertEqual(len(_tip_windows(self.root)), 1)
+        b.hide()
+
+    def test_inner_children_of_a_compound_widget_are_bound(self):
+        # Like a CTk widget: an outer frame whose visible part is an inner child.
+        outer = tk.Frame(self.root, width=120, height=30)
+        inner = tk.Entry(outer)
+        inner.pack()
+        outer.pack()
+        self.root.update()
+        Tooltip(outer, "x")
+        self.assertIn("_on_enter", tk.Misc.bind(inner, "<Enter>"))
+        self.assertIn("_on_leave", tk.Misc.bind(outer, "<Leave>"))
+
     def test_heading_tooltip_text(self):
         tree = ttk.Treeview(self.root, columns=("a", "b"), show="headings")
         tree.heading("a", text="Inlinks")
