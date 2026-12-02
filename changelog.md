@@ -6,6 +6,16 @@ The current version is set in `boost_it/__init__.py` (`__version__`). Keep `MyAp
 
 ---
 
+## [2.5.3] - 2026-12-02
+
+### Fixed
+- **Tooltips stuck open on Windows.** Hover tips on the address box, Pages, Depth and the Robots.txt checkbox stayed on screen after the pointer left, and several piled up. These are CustomTkinter widgets: a frame holding a canvas and an inner entry. CustomTkinter's own `bind()` only reaches the inner part, so on Windows the tooltip never got a "pointer left" event.
+  - Tooltips now listen on every level of the widget.
+  - They decide "still hovering" by the widget's position on screen, and a watchdog re-checks that every 120 ms while a tip is pending or shown, so they close even when no leave event arrives.
+  - Only one tooltip is open at a time.
+
+---
+
 ## [2.5.2] - 2026-12-01
 
 ### Fixed
