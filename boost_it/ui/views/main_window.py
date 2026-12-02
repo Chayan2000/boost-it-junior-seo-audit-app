@@ -208,6 +208,18 @@ def _row_tag(row_dict):
         return "info"
     return "ok"
 
+def _table_row_tag(tab, row, idx):
+    """Row colour tag for a table view (shared by the full load and the live refresh)."""
+    if tab in ("Internal Links", "Images"):
+        if tab == "Images" and row.get("issue"):
+            return "err"
+        return "alt" if idx % 2 == 0 else "ok"
+    tag = _row_tag(row)
+    if tag == "ok" and idx % 2 == 0:
+        tag = "alt"
+    return tag
+
+
 def _fmt(val):
     if isinstance(val, bool): return "Yes" if val else "No"
     return str(val) if val is not None else ""
@@ -1763,6 +1775,7 @@ class App(ctk.CTk):
             daemon=True
         )
         self._crawl_thread.start()
+        self._start_live_table()   # fill the open table while the crawl runs
 
     def _save_audit(self):
         if not self.db_engine:
@@ -2141,7 +2154,14 @@ class App(ctk.CTk):
             self._issues_fetching = False
             # Refresh badges and table AFTER all data is visible (badges in worker thread)
             self._refresh_all_badges(async_mode=True)
-            self._apply_search()
+            # Final refresh of the open table. If it already filled in during the
+            # crawl, merge in place so ticked rows, selection and scroll survive.
+            _tab = getattr(self, "_active", None)
+            _tree = self._trees.get(_tab) if _tab else None
+            if _tree is not None and _tree.get_children():
+                self._live_refresh(_tab, _tree)
+            else:
+                self._apply_search()
             if hasattr(self, "_active") and self._active == "Issues Dashboard":
                 self._update_issues_dashboard(async_mode=True, force=True)
             # ── Feature 1: Compute & display Site Health Score ─────────────────
@@ -2421,14 +2441,7 @@ class App(ctk.CTk):
                 for idx, r in enumerate(rows):
                     cols = TAB_COLUMNS.get(tab, [])
                     vals = tuple(_fmt(r.get(c[1], "")) for c in cols)
-                    if tab in ["Internal Links", "Images"]:
-                        tag = "alt" if idx % 2 == 0 else "ok"
-                        if tab == "Images" and r.get("issue"):
-                            tag = "err"
-                    else:
-                        tag = _row_tag(r)
-                        if tag == "ok" and idx % 2 == 0:
-                            tag = "alt"
+                    tag = _table_row_tag(tab, r, idx)
                     tree.insert("", "end", text="☐", values=vals, tags=(tag,))
                 n = len(rows)
                 self._row_count_var.set(f"  ({n}+ rows)" if n == 1000 else f"  ({_plural(n, 'row')})")
@@ -2444,14 +2457,7 @@ class App(ctk.CTk):
                 r = rows[idx]
                 cols = TAB_COLUMNS.get(tab, [])
                 vals = tuple(_fmt(r.get(c[1], "")) for c in cols)
-                if tab in ["Internal Links", "Images"]:
-                    tag = "alt" if idx % 2 == 0 else "ok"
-                    if tab == "Images" and r.get("issue"):
-                        tag = "err"
-                else:
-                    tag = _row_tag(r)
-                    if tag == "ok" and idx % 2 == 0:
-                        tag = "alt"
+                tag = _table_row_tag(tab, r, idx)
                 tree.insert("", "end", text="☐", values=vals, tags=(tag,))
             
             if end < len(rows):
@@ -2496,6 +2502,140 @@ class App(ctk.CTk):
             _chunk_delete(children, 0)
         else:
             _start_search()
+
+    # ── Live table during a crawl ─────────────────────────────────────────────
+    # The table used to load only when a view was opened and once after the crawl,
+    # so it read "0 rows" while the sidebar counted pages. While a crawl runs, the
+    # open table is now re-queried every LIVE_TABLE_MS and merged in place: new
+    # rows are inserted, changed rows updated, nothing is cleared, so scroll
+    # position, the selected row and ticked checkboxes survive each refresh.
+    LIVE_TABLE_MS = 2000
+
+    def _start_live_table(self):
+        self._live_table_busy = False
+        job = getattr(self, "_live_table_job", None)
+        if job is not None:
+            try:
+                self.after_cancel(job)
+            except Exception:
+                pass
+        self._live_table_job = None
+        self._schedule_live_table()
+
+    def _schedule_live_table(self):
+        if not getattr(self, "_is_crawl", False):
+            self._live_table_job = None
+            return
+        try:
+            self._live_table_job = self.after(self.LIVE_TABLE_MS, self._live_table_tick)
+        except Exception:
+            self._live_table_job = None
+
+    def _live_table_tick(self):
+        self._live_table_job = None
+        if not getattr(self, "_is_crawl", False):
+            return
+        tab = getattr(self, "_active", None)
+        tree = self._trees.get(tab) if tab else None
+        if (tree is not None and self.db_engine is not None
+                and not getattr(self, "_is_paused", False)
+                and not getattr(self, "_live_table_busy", False)):
+            self._live_refresh(tab, tree)
+        self._schedule_live_table()
+
+    def _live_refresh(self, tab, tree, sync=False):
+        """Re-query the open table and merge the result into it (see above)."""
+        token = getattr(self, "_search_token", 0)
+        q = self.search_var.get().strip().lower()
+        f_col = self.filter_col_var.get()
+        sort_col, sort_rev = self._sort_col, self._sort_rev
+        tab_columns = TAB_COLUMNS.get(tab, [])
+        offset = getattr(self, "_offset", 0)
+        from boost_it.repositories.page_repository import PageRepository
+        repo = PageRepository(self.db_engine)
+
+        def _apply(rows, total):
+            self._live_table_busy = False
+            # A full reload started meanwhile (view switch, search, sort): let it win.
+            if getattr(self, "_search_token", 0) != token or self._active != tab:
+                return
+            try:
+                self._merge_rows_into_tree(tree, tab, rows)
+            except Exception as e:
+                print("Live table merge error:", e)
+                return
+            n = len(rows)
+            suffix = " so far" if getattr(self, "_is_crawl", False) else ""
+            # Only a full page (1,000 rows) means there are more to show; a count
+            # just above n is the crawl writing pages between the two queries.
+            if n >= 1000 and total and total > n:
+                self._row_count_var.set(f"  ({n:,} of {_plural(total, 'row')} shown{suffix} — export for the rest)")
+            else:
+                self._row_count_var.set(f"  ({_plural(n, 'row')}{suffix})")
+
+        def _fetch():
+            try:
+                rows = repo.fetch_pages_for_tab(tab, q, f_col, sort_col, sort_rev, tab_columns, 1000, offset)
+                try:
+                    total = repo.get_tab_count(tab, q, f_col, tab_columns, ignore_search=False)
+                except Exception:
+                    total = len(rows)
+            except Exception as e:
+                print("Live table query error:", e)
+                self._live_table_busy = False
+                return
+            if sync:
+                _apply(rows, total)
+            else:
+                self._run_on_ui_thread(_apply, rows, total)
+
+        self._live_table_busy = True
+        if sync:
+            _fetch()
+        else:
+            threading.Thread(target=_fetch, daemon=True).start()
+
+    def _merge_rows_into_tree(self, tree, tab, rows):
+        """Make `tree` show `rows` in order, reusing existing items.
+
+        Items are matched on their first two column values (plus an occurrence
+        number for repeats, e.g. the same link twice on one page), so an item's
+        checkbox state and the selection are kept.
+        """
+        cols = TAB_COLUMNS.get(tab, [])
+
+        def _key(values, seen):
+            base = (str(values[0]) if len(values) > 0 else "",
+                    str(values[1]) if len(values) > 1 else "")
+            n = seen.get(base, 0)
+            seen[base] = n + 1
+            return base + (n,)
+
+        existing, seen = {}, {}
+        for iid in tree.get_children():
+            existing[_key(tree.item(iid, "values"), seen)] = iid
+
+        hovered = getattr(self, "_hovered_iid", None)
+        seen = {}
+        for idx, r in enumerate(rows):
+            vals = tuple(_fmt(r.get(c[1], "")) for c in cols)
+            tag = _table_row_tag(tab, r, idx)
+            iid = existing.pop(_key(vals, seen), None)
+            if iid is None:
+                tree.insert("", idx, text="\u2610", values=vals, tags=(tag,))
+                continue
+            if tuple(str(v) for v in tree.item(iid, "values")) != tuple(str(v) for v in vals):
+                tree.item(iid, values=vals)
+            if iid == hovered:
+                self._hovered_tags = (tag,)       # restored when the pointer moves off
+            elif tuple(tree.item(iid, "tags")) != (tag,):
+                tree.item(iid, tags=(tag,))
+            if tree.index(iid) != idx:
+                tree.move(iid, "", idx)
+        for iid in existing.values():
+            if iid == hovered:
+                self._hovered_iid, self._hovered_tags = None, None
+            tree.delete(iid)
 
     def _sort_tree(self, tree, col):
         self._sort_col = col

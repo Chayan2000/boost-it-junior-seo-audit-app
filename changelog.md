@@ -6,6 +6,17 @@ The current version is set in `boost_it/__init__.py` (`__version__`). Keep `MyAp
 
 ---
 
+## [2.5.4] - 2026-12-02
+
+### Changed
+- **The table fills in during a crawl.** The open table used to load only when a view was opened and once after the crawl, so it read "0 rows" while the sidebar already counted pages.
+  - While a crawl runs, the open table is now re-queried every 2 seconds ("N rows so far").
+  - New rows are inserted and changed rows updated in place, without clearing the table, so your scroll position, selected row and ticked checkboxes survive each refresh and the final one when the crawl ends.
+  - The refresh pauses when the crawl is paused, follows the current search, sort and page, and gives way to any reload you start (switching views, searching, sorting).
+- Row colouring for tables is now one shared helper (`_table_row_tag`) instead of two copies.
+
+---
+
 ## [2.5.3] - 2026-12-02
 
 ### Fixed
