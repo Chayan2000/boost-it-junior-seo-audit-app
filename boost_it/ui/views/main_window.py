@@ -3,6 +3,7 @@ import shutil
 # main.py - Boost It Local v2: Windows SEO Audit Tool (Improved UI/UX)
 import sys, os, threading, queue, sqlite3, tkinter as tk
 import ipaddress, re
+import html as _html_mod
 from urllib.parse import urlsplit
 from tkinter import filedialog, messagebox, ttk
 
@@ -28,7 +29,7 @@ from boost_it.repositories.log_repository import LogRepository
 from crawler import crawl, stop_crawl, pause_crawl, resume_crawl
 from exporter import (export_to_csv, export_to_excel, export_records_to_csv,
                       export_records_to_excel)
-from boost_it.repositories.database import DuckDBStorageEngine, SqliteStorageEngine, get_connection
+from boost_it.repositories.database import DuckDBStorageEngine
 
 # ─── Theme ────────────────────────────────────────────────────────────────────
 ctk.set_appearance_mode("dark")
@@ -223,6 +224,38 @@ def _table_row_tag(tab, row, idx):
 def _fmt(val):
     if isinstance(val, bool): return "Yes" if val else "No"
     return str(val) if val is not None else ""
+
+
+def _safe_filename(text):
+    """A host or domain made safe as part of a Windows file name.
+
+    "localhost:8000" used to become "localhost:8000_<time>.seospider". On NTFS a
+    colon names an alternate data stream, so the audit was written into a hidden
+    stream of a file called "localhost" and never appeared in Saved Crawls.
+    Dots become underscores as before ("example_com"); anything else outside
+    letters, digits, "-" and "_" (":", "[", "]", "\\", "/", ...) does too.
+    """
+    cleaned = re.sub(r"[^A-Za-z0-9_-]+", "_", str(text or "")).strip("_")
+    return cleaned or "site"
+
+
+def _report_esc(value):
+    """Escape text for the HTML/PDF report, quotes included.
+
+    Crawled URLs and issue text come from the site being audited. The report used
+    to escape only < and > (and the noindex list nothing at all), so a link such as
+    /a'onmouseover='alert(1)'x or /x<script>…</script> on an audited site ran
+    JavaScript when the report, or the client zip, was opened.
+    """
+    return _html_mod.escape("" if value is None else str(value), quote=True)
+
+
+def _report_link(url):
+    """A report link for a crawled URL: escaped, and only for http(s) URLs."""
+    text = _report_esc(url)
+    if str(url or "").lower().startswith(("http://", "https://")):
+        return f"<a href='{text}' target='_blank' rel='noopener noreferrer'>{text}</a>"
+    return text
 
 
 def _plural(n, word, plural=None):
@@ -1794,7 +1827,7 @@ class App(ctk.CTk):
         host = urlparse(url).netloc or "unknown"
         
         timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-        filename = f"{host}_{timestamp}.seospider"
+        filename = f"{_safe_filename(host)}_{timestamp}.seospider"
         filepath = os.path.join(saved_dir, filename)
 
         try:
@@ -4012,13 +4045,12 @@ class App(ctk.CTk):
                 return "<div class='empty-state'>\u2713 No issues found in this category. Great job!</div>"
             out = "<table><thead><tr><th>URL</th><th>Issues Identified</th></tr></thead><tbody>"
             for i, (u, iss) in enumerate(rows):
-                iss_clean = (iss or "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-                # Issues are joined with "; " by auditor.audit_page. Splitting on
-                # "," produced one giant bullet per page and chopped URLs in half.
-                parts = [x.strip() for x in iss_clean.split("; ") if x.strip()]
-                iss_bullets = "".join([f"<li>{x}</li>" for x in parts])
-                safe_u = (u or "").replace("<", "&lt;").replace(">", "&gt;")
-                out += f"<tr><td><a href='{safe_u}' target='_blank'>{safe_u}</a></td><td><ul class='issue-list'>{iss_bullets}</ul></td></tr>"
+                # Issues are joined with "; " by auditor.audit_page. Split first, then
+                # escape each part (escaping first would split inside "&amp;").
+                parts = [x.strip() for x in (iss or "").split("; ") if x.strip()]
+                iss_bullets = "".join(f"<li>{_report_esc(x)}</li>" for x in parts)
+                out += (f"<tr><td>{_report_link(u)}</td>"
+                        f"<td><ul class='issue-list'>{iss_bullets}</ul></td></tr>")
             out += "</tbody></table>"
             return out
 
@@ -4030,7 +4062,7 @@ class App(ctk.CTk):
             out = ("<table><thead><tr><th>Severity</th><th>Issue</th>"
                    "<th>Affected URLs</th></tr></thead><tbody>")
             for sev, issue, count in issue_rows[:40]:
-                safe_issue = str(issue).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+                safe_issue = _report_esc(issue)
                 out += (f"<tr><td style='color:{sev_color.get(sev, '#334155')};font-weight:600'>"
                         f"{sev}</td><td>{safe_issue}</td><td>{count:,}</td></tr>")
             out += "</tbody></table>"
@@ -4044,7 +4076,7 @@ class App(ctk.CTk):
                 return "<div class='empty-state'>\u2713 No noindex tags blocking search engines.</div>"
             out = "<div class='alert'><strong>\U0001f6a8 The following pages are NOT being indexed:</strong><ul>"
             for (u,) in noindex_rows:
-                out += f"<li><a href='{u}' target='_blank'>{u}</a></li>"
+                out += f"<li>{_report_link(u)}</li>"
             out += "</ul></div>"
             return out
 
@@ -4053,7 +4085,7 @@ class App(ctk.CTk):
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SEO Audit Report \u2014 {domain}</title>
+<title>SEO Audit Report \u2014 {_report_esc(domain)}</title>
 <style>
 :root {{ --bg: #f8fafc; --surface: #ffffff; --text: #0f172a; --muted: #64748b; --border: #e2e8f0; --brand: {tl_bg}; }}
 * {{ box-sizing: border-box; margin: 0; padding: 0; }}
@@ -4109,7 +4141,7 @@ footer {{ padding: 30px; text-align: center; color: var(--muted); font-size: 0.9
   <div class="header">
     <div class="header-info">
       <h1>Technical SEO Audit</h1>
-      <p>{domain} &bull; {now}</p>
+      <p>{_report_esc(domain)} &bull; {now}</p>
     </div>
     {f"<img src='{logo_src}' class='agency-logo' alt='Logo'>" if logo_src else ""}
   </div>
@@ -4152,7 +4184,7 @@ footer {{ padding: 30px; text-align: center; color: var(--muted); font-size: 0.9
   </div>
 
   <footer>
-    Generated by <strong>{agency_name or "Boost It Junior"}</strong> &middot; Boost It Junior v{__version__} &middot; {now}
+    Generated by <strong>{_report_esc(agency_name or "Boost It Junior")}</strong> &middot; Boost It Junior v{__version__} &middot; {now}
   </footer>
 </div>
 </body>
@@ -4222,7 +4254,7 @@ footer {{ padding: 30px; text-align: center; color: var(--muted); font-size: 0.9
             fp = filedialog.asksaveasfilename(
                 defaultextension=".pdf",
                 filetypes=[("PDF document", "*.pdf"), ("All files", "*.*")],
-                initialfile=f"SEO_Report_{domain.replace('.', '_')}.pdf",
+                initialfile=f"SEO_Report_{_safe_filename(domain)}.pdf",
                 title="Save SEO Audit Report as PDF",
             )
         except Exception:
@@ -4330,7 +4362,7 @@ footer {{ padding: 30px; text-align: center; color: var(--muted); font-size: 0.9
             fp = filedialog.asksaveasfilename(
                 defaultextension=".html",
                 filetypes=[("HTML Report", "*.html"), ("All files", "*.*")],
-                initialfile=f"SEO_Report_{domain.replace('.', '_')}.html",
+                initialfile=f"SEO_Report_{_safe_filename(domain)}.html",
                 title="Save SEO Audit Report",
             )
             if not fp:
@@ -4356,13 +4388,13 @@ footer {{ padding: 30px; text-align: center; color: var(--muted); font-size: 0.9
             fp = filedialog.asksaveasfilename(
                 defaultextension=".zip",
                 filetypes=[("ZIP Archive", "*.zip"), ("All files", "*.*")],
-                initialfile=f"SEO_Audit_{domain.replace('.', '_')}.zip",
+                initialfile=f"SEO_Audit_{_safe_filename(domain)}.zip",
                 title="Save Client Delivery ZIP",
             )
             if not fp:
                 return
             
-            html_filename = f"SEO_Audit_{domain.replace('.', '_')}.html"
+            html_filename = f"SEO_Audit_{_safe_filename(domain)}.html"
             with zipfile.ZipFile(fp, 'w', zipfile.ZIP_DEFLATED) as zf:
                 zf.writestr(html_filename, html.encode('utf-8'))
                 

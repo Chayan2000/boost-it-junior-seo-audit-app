@@ -10,7 +10,7 @@
 
 #define MyAppName "Boost It Junior SEO Audit Tool"
 ; Must match __version__ in boost_it/__init__.py (shown in the app header and footer).
-#define MyAppVersion "2.5.4"
+#define MyAppVersion "2.5.5"
 #define MyAppPublisher "Boost It Junior"
 #define MyAppURL "https://boostitjunior.in"
 #define MyAppExeName "Boost It Junior.exe"

@@ -1058,7 +1058,17 @@ class DuckDBStorageEngine:
                 ),
                 parsed AS (
                     SELECT
-                        (CASE WHEN ? THEN regexp_replace(regexp_extract(line, '^(\\S+)', 1), '\\.[0-9]+$', '.0') ELSE regexp_extract(line, '^(\\S+)', 1) END) AS ip_address,
+                        -- "Mask Visitor IPs": IPv4 keeps its first three parts (203.0.113.0);
+                        -- IPv6 keeps its network part, the first three groups (2001:db8:85a3::).
+                        -- IPv6 used to be stored in full even with masking on.
+                        (CASE WHEN ? THEN
+                            CASE WHEN strpos(regexp_extract(line, '^(\\S+)', 1), ':') > 0 THEN
+                                CASE WHEN regexp_extract(regexp_extract(line, '^(\\S+)', 1), '^((?:[0-9A-Fa-f]{1,4}:){1,3})', 1) = '' THEN '::'
+                                     ELSE regexp_extract(regexp_extract(line, '^(\\S+)', 1), '^((?:[0-9A-Fa-f]{1,4}:){1,3})', 1) || ':'
+                                END
+                            ELSE regexp_replace(regexp_extract(line, '^(\\S+)', 1), '\\.[0-9]+$', '.0')
+                            END
+                         ELSE regexp_extract(line, '^(\\S+)', 1) END) AS ip_address,
                         regexp_extract(line, '\\[([^\\]]+)\\]', 1) AS raw_ts,
                         regexp_extract(line, '"([A-Z]+)\\s+([^"\\s]+)', 1) AS method,
                         regexp_extract(line, '"([A-Z]+)\\s+([^"\\s]+)', 2) AS path,
