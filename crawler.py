@@ -1,6 +1,7 @@
 # crawler.py - Threaded BFS web crawler for Boost It Local with curl_cffi Chrome TLS/HTTP2 emulation
 import time
 import gzip
+import zlib
 import socket
 import ipaddress
 import threading
@@ -125,6 +126,20 @@ def pause_crawl():
 
 def resume_crawl():
     _pause_event.clear()
+
+
+SITEMAP_MAX_UNZIPPED = 50_000_000
+
+
+def _gunzip_capped(data: bytes, limit: int = SITEMAP_MAX_UNZIPPED) -> bytes:
+    """Gunzip at most `limit` bytes of output (gzip-bomb guard, CWE-409).
+
+    gzip.decompress() inflates everything before any size check can run: a 0.3 MB
+    file of zeros became 300 MB in memory, so a 10 MB sitemap.xml.gz (the download
+    cap) could need ~10 GB and crash the app. A decompressobj with max_length stops
+    at the limit instead.
+    """
+    return zlib.decompressobj(16 + zlib.MAX_WBITS).decompress(data, limit)
 
 
 def _normalize_url(url: str) -> str:
@@ -515,11 +530,7 @@ def _crawl_worker(start_url, max_pages, max_depth, respect_robots, concurrency, 
                     raw_bytes = b"".join(chunks)
                     if raw_bytes.startswith(b"\x1f\x8b") or sm_url.endswith(".gz"):
                         try:
-                            # Cap decompression at 50MB to prevent gzip bomb OOM (SEC-NET-03 / CWE-409)
-                            decompressed = gzip.decompress(raw_bytes)
-                            if len(decompressed) > 50_000_000:
-                                decompressed = decompressed[:50_000_000]
-                            raw_bytes = decompressed
+                            raw_bytes = _gunzip_capped(raw_bytes)
                         except Exception:
                             pass
                     try:

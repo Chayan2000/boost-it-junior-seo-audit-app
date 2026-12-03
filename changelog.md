@@ -6,6 +6,23 @@ The current version is set in `boost_it/__init__.py` (`__version__`). Keep `MyAp
 
 ---
 
+## [2.5.5] - 2026-12-03
+
+Fixes from an audit using the [Ponytail](https://github.com/dietrichgebert/ponytail) `/ponytail-audit` method.
+
+### Security
+- **A crawled site could run JavaScript in your report.** The HTML/PDF report escaped crawled URLs only for `<` and `>` (and the noindex list not at all). A link on an audited site such as `/a'onmouseover='alert(1)'x` or `/x<script>…</script>` therefore ran when the report, or the client zip, was opened. Every crawled value is now escaped with `html.escape` (quotes included), and only `http(s)` URLs become links.
+- **A small `sitemap.xml.gz` could crash the app.** `gzip.decompress()` inflated the whole file before the 50 MB check ran: 0.3 MB of zeros became 300 MB in memory, and a 10 MB file (the download cap) could need about 10 GB. Decompression now stops at 50 MB (`crawler._gunzip_capped`).
+
+### Fixed
+- **Saved audits of `localhost:8000`, `staging:8080` etc. vanished on Windows.** The colon in `localhost:8000_<time>.seospider` makes NTFS write into a hidden "alternate data stream" of a file called `localhost`, so the audit never showed in Saved Crawls. File names built from a host are now Windows-safe (`localhost_8000_…`). This also applies to the default names for the report, the PDF and the client zip.
+- **"Mask Visitor IPs" did not mask IPv6.** IPv6 addresses in imported server logs were stored in full. They now keep only their network part (`2001:db8:85a3::`), as IPv4 keeps only its first three numbers.
+
+### Removed
+- 60 one-off patch/fix/debug scripts and 6 dump files from the repository root (7,811 lines) that nothing imported, shipped or referenced, plus an unused import. The installed app is unaffected.
+
+---
+
 ## [2.5.4] - 2026-12-02
 
 ### Changed
