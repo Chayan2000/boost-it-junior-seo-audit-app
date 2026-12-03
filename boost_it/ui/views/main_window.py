@@ -28,7 +28,7 @@ from boost_it.repositories.log_repository import LogRepository
 from crawler import crawl, stop_crawl, pause_crawl, resume_crawl
 from exporter import (export_to_csv, export_to_excel, export_records_to_csv,
                       export_records_to_excel)
-from boost_it.repositories.database import DuckDBStorageEngine, SqliteStorageEngine, get_connection
+from boost_it.repositories.database import DuckDBStorageEngine
 
 # ─── Theme ────────────────────────────────────────────────────────────────────
 ctk.set_appearance_mode("dark")
