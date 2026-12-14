@@ -6,6 +6,23 @@ The current version is set in `boost_it/__init__.py` (`__version__`). Keep `MyAp
 
 ---
 
+## [2.6.0] - 2026-12-14
+
+### Changed
+- **The HTML report is now a full, interactive site-audit report** (`boost_it/reports/html_report.py`), laid out like the full reports of the big SEO suites. It is still one self-contained file that works offline and in the client zip.
+  - **Overview:** site health with a meter and its biggest contributors; crawled pages split into Healthy, Have issues, Redirect, Blocked (noindex) and Broken; error, warning and notice totals; top issues; issues by category. Every number is a link to the matching issues or pages.
+  - **Issues:** every check, grouped into Errors, Warnings and Notices. Each issue opens to *About this issue*, *How to fix* (the same guides as the Issues dashboard) and the affected pages with what triggered it: the over-long title, the duplicate description, the redirect target, the broken outbound link and its status. Checks that found nothing are listed as passed. Filter by severity or category, search, copy the URLs or download them as CSV.
+  - **Crawled Pages:** every URL with status, state, issue counts, words, inlinks, depth and response time. Filter by state, search, sort any column, click a row to see its issues, download as CSV.
+  - Links such as `report.html#issue-3` open that issue directly.
+- **The PDF uses a printable layout of the same report:** every issue expanded, the first 50 affected pages per issue and the first 100 crawled pages, no script.
+- **HTTP 5xx (other than 500), "could not be reached" and WAF errors are now in the Crawlability category** in the Issues dashboard and the report, instead of "Other".
+- **New how-to-fix guides** for broken external links, duplicate content, structured data problems, firewall / bot-challenge blocks, identical title / H1 / description and non-HTML files. These issues used to show the generic "Technical SEO Optimization" advice in the Issues dashboard.
+
+### Security
+- The report is still rendered and escaped server-side, so it reads the same with JavaScript off. The new script only reads text with `textContent` and never writes crawled text back as HTML, and CSV cells that start with `= + - @` are prefixed so spreadsheets do not run them as formulas.
+
+---
+
 ## [2.5.5] - 2026-12-03
 
 Fixes from an audit using the [Ponytail](https://github.com/dietrichgebert/ponytail) `/ponytail-audit` method.

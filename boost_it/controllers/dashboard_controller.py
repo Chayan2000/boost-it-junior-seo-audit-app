@@ -16,7 +16,9 @@ _CAT_MAP = {
     "Content":       ["word", "content", "h1", "h2", "heading", "duplicate", "thin", "soft 404"],
     "Assets":        ["image", "alt", "src", "img", "javascript", "css", "script", "width/height"],
     "Crawlability":  ["robot", "noindex", "redirect", "broken", "404", "500", "blocked", "sitemap",
-                      "orphan", "internal link", "viewport", "insecure", "conflicting signals"],
+                      "orphan", "internal link", "viewport", "insecure", "conflicting signals",
+                      # "HTTP 503", "HTTP 0 (connection failed)", "WAF / Bot Challenge ..."
+                      "http ", "waf"],
 }
 
 # Ordered (regex on the cleaned issue title, how-to-fix guide key) pairs.
@@ -47,6 +49,12 @@ _GUIDE_RULES = [
     (r"insecure http", "mixed_content"),
     (r"heading levels skipped", "heading_order"),
     (r"width/height", "image_dimensions"),
+    (r"^broken external link", "broken_external"),
+    (r"^duplicate content", "duplicate_content"),
+    (r"^schema |json-ld", "structured_data"),
+    (r"^waf", "waf_block"),
+    (r"^title and (h1|meta description) are identical", "identical_tags"),
+    (r"^non-html resource", "non_html"),
 ]
 
 _DUP_TITLE_LABEL = "Duplicate title tag"

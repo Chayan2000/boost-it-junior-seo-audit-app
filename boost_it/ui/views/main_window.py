@@ -3,7 +3,6 @@ import shutil
 # main.py - Boost It Local v2: Windows SEO Audit Tool (Improved UI/UX)
 import sys, os, threading, queue, sqlite3, tkinter as tk
 import ipaddress, re
-import html as _html_mod
 from urllib.parse import urlsplit
 from tkinter import filedialog, messagebox, ttk
 
@@ -159,6 +158,8 @@ TAB_COLUMNS = {
 
 from boost_it.domain.how_to_fix_guides import HOW_TO_FIX_GUIDES
 from boost_it.domain.health_score import compute_health_score, score_label, score_breakdown
+from boost_it.reports.html_report import (collect_report_data, render_report,
+                                          report_esc, report_link)
 
 
 SIDEBAR_ITEMS = [
@@ -239,23 +240,9 @@ def _safe_filename(text):
     return cleaned or "site"
 
 
-def _report_esc(value):
-    """Escape text for the HTML/PDF report, quotes included.
-
-    Crawled URLs and issue text come from the site being audited. The report used
-    to escape only < and > (and the noindex list nothing at all), so a link such as
-    /a'onmouseover='alert(1)'x or /x<script>…</script> on an audited site ran
-    JavaScript when the report, or the client zip, was opened.
-    """
-    return _html_mod.escape("" if value is None else str(value), quote=True)
-
-
-def _report_link(url):
-    """A report link for a crawled URL: escaped, and only for http(s) URLs."""
-    text = _report_esc(url)
-    if str(url or "").lower().startswith(("http://", "https://")):
-        return f"<a href='{text}' target='_blank' rel='noopener noreferrer'>{text}</a>"
-    return text
+# The report module owns escaping; these names stay for older callers and tests.
+_report_esc = report_esc
+_report_link = report_link
 
 
 def _plural(n, word, plural=None):
@@ -3985,211 +3972,40 @@ class App(ctk.CTk):
     # FEATURE 3: HTML Launch Report
     # ══════════════════════════════════════════════════════════════════════════
 
-    def _get_html_report_string(self):
+    def _get_html_report_string(self, printable=False):
+        """The client report as (html, domain), or (None, None) without a crawl.
+
+        `printable` lays it out for PDF: every issue expanded, long lists cut
+        short, no script. Layout and escaping live in boost_it.reports.html_report.
+        """
         if not self.db_engine:
             return None, None
-            
+
         from urllib.parse import urlparse
         import datetime
 
         url_str = _with_scheme(self.url_var.get())
         domain = urlparse(url_str).netloc or url_str
-        now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+        generated = datetime.datetime.now().strftime("%d %B %Y, %H:%M")
 
         stats = self._compute_site_stats()
-
         score, grade, _ = compute_health_score(**self._score_inputs(stats))
+        breakdown = list(getattr(self, "_health_breakdown", None) or [])
 
-        top_errors, top_warnings = [], []
-        noindex_rows = []
         try:
             with self.db_engine.get_connection() as conn:
-                # Query the populations directly instead of sampling the first
-                # 100 rows by issue_count and hoping some are errors.
-                top_errors = conn.execute(
-                    "SELECT url, issues FROM pages "
-                    "WHERE COALESCE(issues, '') LIKE '%[Error]%' "
-                    "ORDER BY issue_count DESC LIMIT 10"
-                ).fetchall()
-                top_warnings = conn.execute(
-                    "SELECT url, issues FROM pages "
-                    "WHERE COALESCE(issues, '') LIKE '%[Warning]%' "
-                    "AND COALESCE(issues, '') NOT LIKE '%[Error]%' "
-                    "ORDER BY issue_count DESC LIMIT 10"
-                ).fetchall()
-                noindex_rows = conn.execute(
-                    "SELECT url FROM pages WHERE is_indexable = FALSE "
-                    "AND status_code BETWEEN 200 AND 299 LIMIT 20"
-                ).fetchall()
-        except Exception:
-            pass
+                data = collect_report_data(conn)
+        except Exception as e:
+            print("HTML report: could not read the crawl:", e)
+            return None, None
 
-        tl_bg = "#10B981" if score >= 80 else ("#F59E0B" if score >= 50 else "#EF4444")
-        
-        from boost_it.ui.components.settings_dialog import load_settings
         settings = load_settings()
-        agency_name = settings.get("agency_name", "")
-        agency_logo = settings.get("agency_logo", "")
-        logo_src = self._logo_data_uri(agency_logo)
-
-        # Issue-level counts (one row per issue, across all affected URLs)
-        issue_rows = []
-        try:
-            if hasattr(self.db_engine, "get_issue_summary"):
-                issue_rows = self.db_engine.get_issue_summary()
-        except Exception:
-            issue_rows = []
-
-        def _rows_html(rows):
-            if not rows:
-                return "<div class='empty-state'>\u2713 No issues found in this category. Great job!</div>"
-            out = "<table><thead><tr><th>URL</th><th>Issues Identified</th></tr></thead><tbody>"
-            for i, (u, iss) in enumerate(rows):
-                # Issues are joined with "; " by auditor.audit_page. Split first, then
-                # escape each part (escaping first would split inside "&amp;").
-                parts = [x.strip() for x in (iss or "").split("; ") if x.strip()]
-                iss_bullets = "".join(f"<li>{_report_esc(x)}</li>" for x in parts)
-                out += (f"<tr><td>{_report_link(u)}</td>"
-                        f"<td><ul class='issue-list'>{iss_bullets}</ul></td></tr>")
-            out += "</tbody></table>"
-            return out
-
-        def _issue_summary_html():
-            if not issue_rows:
-                return ("<div class='empty-state'>No issue index for this crawl "
-                        "(open the Issues Dashboard once, or re-run the audit).</div>")
-            sev_color = {"Error": "#b91c1c", "Warning": "#b45309", "Notice": "#1d4ed8"}
-            out = ("<table><thead><tr><th>Severity</th><th>Issue</th>"
-                   "<th>Affected URLs</th></tr></thead><tbody>")
-            for sev, issue, count in issue_rows[:40]:
-                safe_issue = _report_esc(issue)
-                out += (f"<tr><td style='color:{sev_color.get(sev, '#334155')};font-weight:600'>"
-                        f"{sev}</td><td>{safe_issue}</td><td>{count:,}</td></tr>")
-            out += "</tbody></table>"
-            if len(issue_rows) > 40:
-                out += (f"<p class='muted'>Showing the 40 most widespread of "
-                        f"{len(issue_rows)} issue types.</p>")
-            return out
-
-        def _noindex_html():
-            if not noindex_rows:
-                return "<div class='empty-state'>\u2713 No noindex tags blocking search engines.</div>"
-            out = "<div class='alert'><strong>\U0001f6a8 The following pages are NOT being indexed:</strong><ul>"
-            for (u,) in noindex_rows:
-                out += f"<li>{_report_link(u)}</li>"
-            out += "</ul></div>"
-            return out
-
-        html = f"""<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SEO Audit Report \u2014 {_report_esc(domain)}</title>
-<style>
-:root {{ --bg: #f8fafc; --surface: #ffffff; --text: #0f172a; --muted: #64748b; --border: #e2e8f0; --brand: {tl_bg}; }}
-* {{ box-sizing: border-box; margin: 0; padding: 0; }}
-body {{ font-family: -apple-system, 'Segoe UI', system-ui, Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; padding: 40px 20px; }}
-.container {{ max-width: 1000px; margin: 0 auto; background: var(--surface); border-radius: 16px; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.05); overflow: hidden; }}
-.header {{ padding: 40px; background: #0f172a; color: white; display: flex; justify-content: space-between; align-items: center; border-bottom: 5px solid var(--brand); }}
-.header-info h1 {{ font-size: 2rem; font-weight: 800; margin-bottom: 8px; letter-spacing: -0.02em; }}
-.header-info p {{ color: #cbd5e1; font-size: 0.95rem; font-weight: 500; }}
-.agency-logo {{ max-height: 60px; max-width: 200px; object-fit: contain; background: white; padding: 8px; border-radius: 8px; }}
-.score-section {{ padding: 40px; display: flex; gap: 40px; align-items: center; border-bottom: 1px solid var(--border); background: #fdfdfd; }}
-.score-circle {{ width: 140px; height: 140px; border-radius: 50%; display: flex; flex-direction: column; justify-content: center; align-items: center; background: var(--brand); color: white; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); }}
-.score-circle .num {{ font-size: 3rem; font-weight: 800; line-height: 1; }}
-.score-circle .grade {{ font-size: 1.1rem; font-weight: 600; opacity: 0.9; margin-top: 4px; }}
-.score-text h2 {{ font-size: 1.5rem; margin-bottom: 8px; color: #1e293b; }}
-.score-text p {{ color: var(--muted); font-size: 1.05rem; }}
-.kpi-grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 16px; padding: 40px; border-bottom: 1px solid var(--border); }}
-.kpi {{ background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 20px; text-align: center; }}
-.kpi .val {{ font-size: 2rem; font-weight: 700; color: #0f172a; margin-bottom: 4px; line-height: 1; }}
-.kpi .lbl {{ font-size: 0.8rem; color: var(--muted); text-transform: uppercase; font-weight: 600; letter-spacing: 0.05em; }}
-.content-section {{ padding: 40px; }}
-.content-section h2 {{ font-size: 1.4rem; color: #0f172a; margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }}
-.content-section h2::before {{ content: ''; display: block; width: 4px; height: 24px; background: var(--brand); border-radius: 2px; }}
-table {{ width: 100%; border-collapse: collapse; margin-bottom: 40px; background: white; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }}
-th {{ text-align: left; padding: 14px 16px; background: #f1f5f9; color: #334155; font-weight: 600; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 2px solid var(--border); }}
-td {{ padding: 14px 16px; border-bottom: 1px solid var(--border); font-size: 0.9rem; vertical-align: top; }}
-tr:last-child td {{ border-bottom: none; }}
-a {{ color: #2563eb; text-decoration: none; word-break: break-all; font-family: 'Cascadia Mono', monospace; font-size: 0.85rem; font-weight: 500; }}
-a:hover {{ text-decoration: underline; }}
-.issue-list {{ margin: 0; padding-left: 16px; color: #b91c1c; font-weight: 500; }}
-.issue-list li {{ margin-bottom: 4px; }}
-.empty-state {{ padding: 20px; background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; border-radius: 8px; font-weight: 500; margin-bottom: 40px; }}
-.alert {{ background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 20px; margin-bottom: 40px; }}
-.alert strong {{ color: #991b1b; display: block; margin-bottom: 12px; font-size: 1.05rem; }}
-.alert ul {{ padding-left: 24px; }}
-.alert li {{ margin-bottom: 6px; }}
-footer {{ padding: 30px; text-align: center; color: var(--muted); font-size: 0.9rem; border-top: 1px solid var(--border); background: #f8fafc; }}
-.muted {{ color: var(--muted); font-size: 0.9rem; }}
-/* Print / PDF: keep colours, avoid splitting rows, drop the shadow and page padding */
-@page {{ size: A4; margin: 14mm; }}
-@media print {{
-  body {{ background: #fff; padding: 0; }}
-  .container {{ box-shadow: none; border-radius: 0; max-width: 100%; }}
-  .header {{ -webkit-print-color-adjust: exact; print-color-adjust: exact; }}
-  .score-circle, .kpi, th {{ -webkit-print-color-adjust: exact; print-color-adjust: exact; }}
-  tr, .kpi, .alert {{ page-break-inside: avoid; }}
-  .content-section h2 {{ page-break-after: avoid; }}
-  a {{ color: #1d4ed8; }}
-}}
-</style>
-</head>
-<body>
-<div class="container">
-  <div class="header">
-    <div class="header-info">
-      <h1>Technical SEO Audit</h1>
-      <p>{_report_esc(domain)} &bull; {now}</p>
-    </div>
-    {f"<img src='{logo_src}' class='agency-logo' alt='Logo'>" if logo_src else ""}
-  </div>
-  
-  <div class="score-section">
-    <div class="score-circle">
-      <div class="num">{score}</div>
-      <div class="grade">{grade}</div>
-    </div>
-    <div class="score-text">
-      <h2>Overall Site Health</h2>
-      <p>This score is the share of indexable pages affected by each issue family, weighted by severity:
-      errors 45%, warnings 25%, noindex 20%, missing alt text 10%.
-      {("<br><strong>Biggest contributors:</strong> " + " &middot; ".join(self._health_breakdown)) if getattr(self, "_health_breakdown", None) else ""}
-      Focus on the largest contributor first.</p>
-    </div>
-  </div>
-
-  <div class="kpi-grid">
-    <div class="kpi"><div class="val">{stats['crawl_pages']}</div><div class="lbl">Pages Crawled</div></div>
-    <div class="kpi"><div class="val" style="color:#ef4444">{stats['errors']}</div><div class="lbl">Pages With Errors</div></div>
-    <div class="kpi"><div class="val" style="color:#f59e0b">{stats['warnings']}</div><div class="lbl">Pages With Warnings</div></div>
-    <div class="kpi"><div class="val">{stats['notices']}</div><div class="lbl">Pages With Notices</div></div>
-    <div class="kpi"><div class="val" style="color:#ef4444">{stats['broken']}</div><div class="lbl">Broken Pages</div></div>
-    <div class="kpi"><div class="val">{stats['no_alt_images']}</div><div class="lbl">Images Missing Alt</div></div>
-  </div>
-
-  <div class="content-section">
-    <h2>Issues by Type</h2>
-    {_issue_summary_html()}
-
-    <h2>Indexability Blocks</h2>
-    {_noindex_html()}
-
-    <h2>Top Critical Errors</h2>
-    {_rows_html(top_errors)}
-
-    <h2>Top Warnings</h2>
-    {_rows_html(top_warnings)}
-  </div>
-
-  <footer>
-    Generated by <strong>{_report_esc(agency_name or "Boost It Junior")}</strong> &middot; Boost It Junior v{__version__} &middot; {now}
-  </footer>
-</div>
-</body>
-</html>"""
-        return html, domain
+        return render_report(
+            data, domain=domain, generated=generated, score=score, grade=grade,
+            breakdown=breakdown, agency_name=settings.get("agency_name", ""),
+            logo_src=self._logo_data_uri(settings.get("agency_logo", "")),
+            version=__version__, printable=printable,
+        ), domain
 
     def _generate_sitemap(self):
         """Write sitemap.xml from the current crawl."""
@@ -4244,7 +4060,7 @@ footer {{ padding: 30px; text-align: center; color: var(--muted); font-size: 0.9
         import subprocess
         import tempfile
 
-        html, domain = self._get_html_report_string()
+        html, domain = self._get_html_report_string(printable=True)
         if not html:
             messagebox.showinfo("Report", "No audit data to report. Run a crawl first.")
             return
