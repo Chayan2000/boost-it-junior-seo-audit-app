@@ -88,8 +88,8 @@ All of these are in the **Export & Share** menu at the bottom of the sidebar
 | Output | Menu item |
 |---|---|
 | CSV / Excel of the current tab, filter and sort | "Export Audit Report (CSV / Excel)" |
-| Branded HTML report (issues by type, top errors, indexability) | "View HTML Report" |
-| PDF report (rendered with headless Edge/Chrome — no extra install) | "Save Report as PDF" |
+| Interactive HTML report: overview, every check with how-to-fix and affected pages, all crawled pages (filter, search, sort, CSV) | "View HTML Report" |
+| PDF report: the same report, every issue expanded (rendered with headless Edge/Chrome — no extra install) | "Save Report as PDF" |
 | XML sitemap of indexable, self-canonical pages | "Generate XML Sitemap" |
 | Client zip bundle | "Share with Client (Zip)" |
 
