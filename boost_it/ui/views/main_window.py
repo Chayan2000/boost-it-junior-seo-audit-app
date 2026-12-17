@@ -4006,6 +4006,8 @@ class App(ctk.CTk):
             breakdown=breakdown, agency_name=settings.get("agency_name", ""),
             logo_src=self._logo_data_uri(settings.get("agency_logo", "")),
             version=__version__, printable=printable,
+            client_name=settings.get("client_name", ""),
+            hide_credit=bool(settings.get("hide_report_credit", False)),
         ), domain
 
     def _generate_sitemap(self):

@@ -6,6 +6,14 @@ The current version is set in `boost_it/__init__.py` (`__version__`). Keep `MyAp
 
 ---
 
+## [Unreleased]
+
+### Added
+- **"Prepared for" client name** (Settings > Report). Shown in the report header and on the PDF cover. It is one setting, so change it before exporting each client's report.
+- **PDF cover page:** agency logo and name, site, client name, date and Site Score with its grade. Only in the PDF; the interactive HTML report is unchanged apart from the summary.
+- **Hide the "Boost It Junior" footer credit** (Settings > Report). The footer then shows only the agency name and date.
+- **Plain-English summary** at the top of the Overview: the score, how many pages have errors or warnings, and the three issues to fix first with why each matters. Built only from the crawl data.
+
 ## [2.6.0] - 2026-12-14
 
 ### Changed
