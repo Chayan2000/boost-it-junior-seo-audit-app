@@ -125,6 +125,7 @@ class SettingsDialog(ctk.CTkToplevel):
         crawl_tab = tabs.add("Crawl")
         net_tab = tabs.add("Network")
         report_tab = tabs.add("Report")
+        licence_tab = tabs.add("Licence")
         try:  # CTkTabview has no font option; size its tab buttons like the rest of the UI
             tabs._segmented_button.configure(font=("Segoe UI", cfs(10), "bold"))
         except Exception:
@@ -133,6 +134,7 @@ class SettingsDialog(ctk.CTkToplevel):
         self._build_crawl_tab(crawl_tab)
         self._build_network_tab(net_tab)
         self._build_report_tab(report_tab)
+        self._build_licence_tab(licence_tab)
 
     def _build_crawl_tab(self, parent):
         parent.configure(fg_color=C["bg"])
@@ -244,6 +246,17 @@ class SettingsDialog(ctk.CTkToplevel):
         _label(parent, "Proxy URL (http://host:port)").pack(anchor="w", pady=(10, 2))
         self.proxy_var = tk.StringVar(value=self.current_settings.get("proxy_url", ""))
         _entry(parent, self.proxy_var, mono=True).pack(fill="x")
+
+    def _build_licence_tab(self, parent):
+        parent.configure(fg_color=C["bg"])
+        from boost_it.ui.components.licence_panel import LicencePanel
+
+        def _changed(status):
+            cb = getattr(self.master, "_refresh_licence_badge", None)
+            if cb:
+                cb(status)
+
+        LicencePanel(parent, on_change=_changed).pack(fill="x", anchor="n")
 
     def _build_report_tab(self, parent):
         parent.configure(fg_color=C["bg"])

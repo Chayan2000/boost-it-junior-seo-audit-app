@@ -30,3 +30,8 @@ Thumbs.db
 # Secrets
 .env
 *.pem
+
+# Licence signing key (never commit)
+.boost_it_licence/
+private_key.txt
+*.key

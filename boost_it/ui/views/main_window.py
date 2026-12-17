@@ -462,6 +462,13 @@ class App(ctk.CTk):
         _ver_lbl.pack(side="left", padx=(8, 0))
         _ver_lbl.bind("<Button-1>", lambda _e: self._show_about())
         Tooltip(_ver_lbl, TOOLBAR_HELP["version"])
+        # Trial / licence pill: shows days left while on the trial; click opens Settings > Licence.
+        self._licence_var = tk.StringVar(value="")
+        self._licence_lbl = tk.Label(logo_f, textvariable=self._licence_var,
+                                     font=("Segoe UI", fs(8, small=True), "bold"),
+                                     bg="#3F3410", fg="#FDE68A", padx=7, pady=4, cursor="hand2")
+        self._licence_lbl.bind("<Button-1>", lambda _e: self._open_settings())
+        self._refresh_licence_badge()
         tk.Label(topbar, text="|", font=("Segoe UI", fs(13)), bg=C["sidebar"], fg=C["border"]).pack(side="left", padx=20)
         self._topbar_domain_var = tk.StringVar(value="  No audit loaded  ")
         self._topbar_domain_btn = ctk.CTkButton(topbar, textvariable=self._topbar_domain_var,
@@ -4119,18 +4126,44 @@ class App(ctk.CTk):
             except Exception:
                 pass
 
+    def _refresh_licence_badge(self, status=None):
+        try:
+            if status is None:
+                from boost_it.licensing import LicenceManager
+                status = LicenceManager().status()
+            from boost_it.licensing import TRIAL
+            if status.state == TRIAL:
+                day_word = "day" if status.days_left == 1 else "days"
+                self._licence_var.set(f"Trial: {status.days_left} {day_word} left")
+                if not self._licence_lbl.winfo_manager():
+                    self._licence_lbl.pack(side="left", padx=(6, 0))
+            else:
+                self._licence_var.set("")
+                self._licence_lbl.pack_forget()
+        except Exception:
+            pass
+
     def _show_about(self):
         from tkinter import messagebox
         from boost_it import __version__
         messagebox.showinfo(
             "About Boost It Junior",
             f"Boost It Junior — Desktop SEO Audit Tool\n"
-            f"Version {__version__}\n\n"
+            f"Version {__version__}\n"
+            f"{self._licence_text()}\n\n"
             f"Local, unmetered crawling. Data stays on this machine.\n"
             f"Python · DuckDB · curl_cffi · Tkinter\n\n"
             f"Settings: {os.path.join(os.environ.get('LOCALAPPDATA', '~'), 'BoostItJunior', 'settings.json')}\n"
             f"Saved crawls: {os.path.join(os.environ.get('LOCALAPPDATA', '~'), 'BoostItJunior', 'SavedAudits')}",
         )
+
+    @staticmethod
+    def _licence_text():
+        try:
+            from boost_it.licensing import LicenceManager
+            return LicenceManager().status().describe()
+        except Exception:
+            return ""
 
     @staticmethod
     def _logo_data_uri(source: str) -> str:
