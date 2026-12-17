@@ -3879,6 +3879,7 @@ class App(ctk.CTk):
             no_alt=stats.get("no_alt_images", 0),
             total_pages=scored,
             no_alt_pages=stats.get("no_alt_pages", 0),
+            broken=stats.get("broken", 0),
         )
 
     def _set_score_display(self, text="", bg=None, fg="#71717A", caption=""):

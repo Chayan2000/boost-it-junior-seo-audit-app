@@ -47,7 +47,8 @@ SCORE_HELP_INTRO = (
     "Site Score: 100 minus points for the share of scored pages affected by "
     "errors (45%), warnings (25%), noindex (20%) and missing alt text (10%). "
     "Scored pages are the pages that loaded plus broken pages; redirects and "
-    "files such as PDFs are left out.\n"
+    "files such as PDFs are left out. On sites under 4 pages, on-page issues "
+    "are measured over 4 pages so one issue isn't read as most of the site.\n"
     "80+ Good · 50–79 Needs Work · below 50 Critical."
 )
 
