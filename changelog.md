@@ -9,6 +9,7 @@ The current version is set in `boost_it/__init__.py` (`__version__`). Keep `MyAp
 ## [Unreleased]
 
 ### Added
+- **7-day free trial and licence keys.** The app runs fully for 7 days from first launch, then asks for a key at start-up. Settings > Licence shows the status and takes a key; while on the trial a "Trial: N days left" pill sits next to the version. Keys are signed offline (Ed25519) and can carry an end date for monthly or yearly plans. Make keys with `tools/make_licence_key.py`; see `LICENSING.md`.
 - **"Prepared for" client name** (Settings > Report). Shown in the report header and on the PDF cover. It is one setting, so change it before exporting each client's report.
 - **PDF cover page:** agency logo and name, site, client name, date and Site Score with its grade. Only in the PDF; the interactive HTML report is unchanged apart from the summary.
 - **Hide the "Boost It Junior" footer credit** (Settings > Report). The footer then shows only the agency name and date.

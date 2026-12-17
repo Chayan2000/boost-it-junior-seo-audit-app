@@ -19,5 +19,8 @@ except ImportError:
     HOW_TO_FIX_GUIDES = {}
 
 if __name__ == "__main__":
+    from boost_it.ui.components.licence_panel import run_licence_gate
+    if not run_licence_gate():
+        sys.exit(0)
     app = App()
     app.mainloop()
