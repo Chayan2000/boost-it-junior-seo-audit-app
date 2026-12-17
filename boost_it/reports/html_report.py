@@ -454,7 +454,7 @@ def _passed_block(check):
             f"<span class='i-count'><b>0</b> pages</span></div></div>")
 
 
-def _overview(data, score, grade, breakdown):
+def _overview(data, score, grade, breakdown, summary=None):
     total = data["total_pages"]
     sc = data["state_counts"]
 
@@ -518,6 +518,7 @@ def _overview(data, score, grade, breakdown):
 
     return f"""
 <section id='overview' class='panel' aria-label='Overview'>
+  {_summary_card(summary) if summary else ''}
   <div class='grid3'>
     <div class='card'>
       <h3>Site Health</h3>
@@ -648,13 +649,116 @@ def _pages_panel(data, printable):
 </section>"""
 
 
+def _first_sentence(text, n=170) -> str:
+    text = " ".join(str(text or "").split())
+    m = re.match(r"(.+?[.!?])(\s|$)", text)
+    return _clip(m.group(1) if m else text, n)
+
+
+def executive_summary(data, score, grade, domain) -> dict:
+    """The plain-English summary at the top of the report.
+
+    Returns {"headline", "status", "top"}: one line on the score, one on how
+    many pages need work, and up to three issues to fix first (errors and
+    warnings by reach, topped up with notices), each with why it matters.
+    Built only from the crawl data, so it never says more than the report shows.
+    """
+    total = data["total_pages"]
+    headline = f"{domain} scores {score}/100 ({grade})."
+    need = sum(1 for p in data["pages"]
+               if any(s in ("Error", "Warning") for s, _t in p["issues"]))
+    noun = "page" if total == 1 else "pages"
+    if not total:
+        status = "No pages were crawled, so there is nothing to score yet."
+    elif need:
+        status = (f"We checked {total:,} {noun}. {need:,} of them ({_pct(need, total)}) "
+                  f"{'has' if need == 1 else 'have'} at least one error or warning to fix.")
+    else:
+        status = (f"We checked {total:,} {noun} and found no errors or warnings. "
+                  f"Keep it that way and recheck after big site changes.")
+
+    ranked = [i for i in data["issues"] if i["severity"] != "Notice"][:3]
+    if len(ranked) < 3:
+        ranked += [i for i in data["issues"] if i["severity"] == "Notice"][: 3 - len(ranked)]
+    index = {id(i): n for n, i in enumerate(data["issues"])}
+    top = []
+    for issue in ranked:
+        guide = HOW_TO_FIX_GUIDES.get(issue["guide_key"]) or HOW_TO_FIX_GUIDES.get("default", {})
+        n = issue["pages"]
+        top.append({
+            "title": issue["title"], "severity": issue["severity"], "pages": n,
+            "index": index[id(issue)],
+            "where": f"on {n:,} {'page' if n == 1 else 'pages'} ({_pct(n, total)})",
+            "why": _first_sentence(guide.get("why", "")),
+        })
+    return {"headline": headline, "status": status, "top": top}
+
+
+def _summary_card(summary):
+    items = []
+    for t in summary["top"]:
+        why = f"<br>{report_esc(t['why'])}" if t["why"] else ""
+        n = t["index"]
+        items.append(
+            f"<li>{_sev_icon(t['severity'])}<div>"
+            f"<a href='#issue-{n}' data-go='issues' data-issue='issue-{n}'><b>{report_esc(t['title'])}</b></a> "
+            f"<span class='muted'>{report_esc(t['where'])}</span>{why}</div></li>")
+    fix = f"<h4>Fix these first</h4><ol class='sum-top'>{''.join(items)}</ol>" if items else ""
+    return (f"<div class='card summary'><h3>Summary</h3>"
+            f"<p class='sum-head'>{report_esc(summary['headline'])}</p>"
+            f"<p>{report_esc(summary['status'])}</p>{fix}</div>")
+
+
+def _cover(*, domain, generated, score, grade, client_name, agency_name, logo_src):
+    """The PDF's first page. Only drawn in the printable layout."""
+    cls = "ok" if score >= 80 else ("mid" if score >= 50 else "bad")
+    logo = (f"<img src='{report_esc(logo_src)}' class='cv-logo' alt='Logo'>" if logo_src else "")
+    agency = f"<div class='cv-agency'>{report_esc(agency_name)}</div>" if agency_name else ""
+    client = (f"<div class='cv-for'>Prepared for <b>{report_esc(client_name)}</b></div>"
+              if client_name else "")
+    by = f"<div class='cv-by'>Prepared by {report_esc(agency_name)}</div>" if agency_name else ""
+    return f"""
+<section class='cover' aria-label='Cover'>
+  {logo}{agency}
+  <div class='cv-eyebrow'>SEO Site Audit</div>
+  <h1 class='cv-site'>{report_esc(domain)}</h1>
+  {client}
+  <div class='cv-score'><span class='cv-n'>{score}</span><span class='cv-of'>/100</span>
+    <span class='grade {cls}'>{report_esc(grade)}</span></div>
+  <div class='cv-date'>{report_esc(generated)}</div>
+  {by}
+</section>"""
+
+
 def render_report(data, *, domain, generated, score, grade, breakdown=(),
-                  agency_name="", logo_src="", version="", printable=False) -> str:
-    """The full HTML document. `printable` lays it out for PDF: everything
-    expanded, long lists cut short, no script."""
+                  agency_name="", logo_src="", version="", printable=False,
+                  client_name="", hide_credit=False) -> str:
+    """The full HTML document. `printable` lays it out for PDF: a cover page,
+    everything expanded, long lists cut short, no script.
+
+    `client_name` adds "Prepared for <client>" to the header and the cover.
+    `hide_credit` drops the "Boost It Junior vX" credit from the footer, for
+    agencies that hand the report over under their own name only.
+    """
     n_issues = len(data["issues"])
     logo = f"<img src='{report_esc(logo_src)}' class='logo' alt='Logo'>" if logo_src else ""
     script = "" if printable else f"<script>{_SCRIPT}</script>"
+    cover = (_cover(domain=domain, generated=generated, score=score, grade=grade,
+                    client_name=client_name, agency_name=agency_name, logo_src=logo_src)
+             if printable else "")
+    meta = [f"Generated {report_esc(generated)}"]
+    if client_name:
+        meta.append(f"Prepared for {report_esc(client_name)}")
+    if agency_name:
+        meta.append(f"Prepared by {report_esc(agency_name)}")
+    if hide_credit:
+        footer = " &middot; ".join(
+            ([f"Prepared by <strong>{report_esc(agency_name)}</strong>"] if agency_name else [])
+            + [report_esc(generated)])
+    else:
+        footer = (f"Generated by <strong>{report_esc(agency_name or 'Boost It Junior')}</strong>"
+                  f" &middot; Boost It Junior v{report_esc(version)} &middot; {report_esc(generated)}")
+    summary = executive_summary(data, score, grade, domain)
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -664,12 +768,13 @@ def render_report(data, *, domain, generated, score, grade, breakdown=(),
 <style>{_CSS}</style>
 </head>
 <body class="{'printable' if printable else ''}">
+{cover}
 <header class="top">
   <div class="top-in">
     <div>
       <div class="eyebrow">Site Audit: Full Report</div>
       <h1>{report_esc(domain)}</h1>
-      <div class="meta">Generated {report_esc(generated)}{f" &middot; Prepared by {report_esc(agency_name)}" if agency_name else ""}</div>
+      <div class="meta">{" &middot; ".join(meta)}</div>
     </div>
     {logo}
   </div>
@@ -680,11 +785,11 @@ def render_report(data, *, domain, generated, score, grade, breakdown=(),
   </nav>
 </header>
 <main>
-{_overview(data, score, grade, breakdown)}
+{_overview(data, score, grade, breakdown, summary)}
 {_issues_panel(data, printable)}
 {_pages_panel(data, printable)}
 </main>
-<footer>Generated by <strong>{report_esc(agency_name or "Boost It Junior")}</strong> &middot; Boost It Junior v{report_esc(version)} &middot; {report_esc(generated)}</footer>
+<footer>{footer}</footer>
 {script}
 </body>
 </html>"""
@@ -819,6 +924,24 @@ tr.d td{background:#faf9ff;padding:8px 16px 12px 28px}
 .cnt.err{background:#fde8e8;color:#a51d1e}.cnt.warn{background:#fff3d6;color:#7a4f00}.cnt.note{background:#e6f0fc;color:#1b5bb0}
 .hint{margin-top:8px}
 footer{text-align:center;color:var(--text2);font-size:13px;padding:24px;border-top:1px solid var(--border)}
+.summary{margin-bottom:16px}.summary p{margin-bottom:6px}
+.sum-head{font-size:17px;font-weight:700}
+.summary h4{font-size:13px;margin:12px 0 6px;text-transform:uppercase;letter-spacing:.05em;color:var(--text2)}
+.sum-top{list-style:none;display:grid;gap:8px}
+.sum-top li{display:flex;gap:10px;align-items:flex-start;break-inside:avoid}
+.sum-top .ico{flex:none;margin-top:2px}
+.cover{display:none}
+body.printable .cover{display:flex;flex-direction:column;justify-content:center;align-items:center;
+  text-align:center;gap:10px;height:255mm;page-break-after:always;break-after:page}
+.cv-logo{max-height:90px;max-width:260px;object-fit:contain;margin-bottom:8px}
+.cv-agency{font-size:18px;font-weight:700}
+.cv-eyebrow{margin-top:36px;font-size:13px;text-transform:uppercase;letter-spacing:.12em;color:var(--accent);font-weight:700}
+.cv-site{font-size:34px;font-weight:800;letter-spacing:-.01em;word-break:break-all}
+.cv-for{font-size:16px}
+.cv-score{margin-top:28px;display:flex;align-items:baseline;gap:6px}
+.cv-n{font-size:64px;font-weight:800;line-height:1}.cv-of{font-size:20px;color:var(--text2)}
+.cv-score .grade{margin-left:10px;align-self:center}
+.cv-date{margin-top:24px;color:var(--text2)}.cv-by{color:var(--text2)}
 body.printable .tabs,body.printable .toolbar,body.printable .tools,body.printable .hint,body.printable .screen-only{display:none}
 body.printable .top{position:static}
 body.printable .panel{page-break-before:always}body.printable #overview{page-break-before:auto}

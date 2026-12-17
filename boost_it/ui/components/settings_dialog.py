@@ -29,6 +29,8 @@ DEFAULTS = {
     "js_rendering": False,
     "agency_name": "",
     "agency_logo": "",
+    "client_name": "",
+    "hide_report_credit": False,
     "verify_ssl": True,
     "request_timeout": 10,
     "respect_nofollow": False,
@@ -259,6 +261,17 @@ class SettingsDialog(ctk.CTkToplevel):
                "renders offline when you email it to a client.",
                muted=True, size=8).pack(anchor="w", pady=(10, 0))
 
+        _label(parent, "Prepared for (client name)").pack(anchor="w", pady=(14, 2))
+        self.client_name_var = tk.StringVar(value=self.current_settings.get("client_name", ""))
+        _entry(parent, self.client_name_var).pack(fill="x")
+        _label(parent, "Shown on the report header and the PDF cover. Change it for each client.",
+               muted=True, size=8).pack(anchor="w", pady=(2, 0))
+
+        self.hide_credit_var = tk.BooleanVar(value=self.current_settings.get("hide_report_credit", False))
+        ctk.CTkCheckBox(parent, text="Hide the \"Boost It Junior\" credit in the report footer",
+                        variable=self.hide_credit_var, font=("Segoe UI", cfs(10)), text_color=C["text"],
+                        fg_color=C["brand"], hover_color=C["brand2"]).pack(fill="x", pady=(12, 2))
+
     # ── persistence ───────────────────────────────────────────────────────────
     def _save_and_close(self):
         try:
@@ -282,6 +295,8 @@ class SettingsDialog(ctk.CTkToplevel):
             "check_external_links": bool(self.ext_links_var.get()),
             "agency_name": self.agency_name_var.get().strip(),
             "agency_logo": self.agency_logo_var.get().strip(),
+            "client_name": self.client_name_var.get().strip(),
+            "hide_report_credit": bool(self.hide_credit_var.get()),
             "verify_ssl": bool(self.verify_ssl_var.get()),
             "request_timeout": timeout,
             "basic_auth_user": self.auth_user_var.get().strip(),
